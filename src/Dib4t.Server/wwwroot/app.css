@@ -1857,6 +1857,7 @@ body {
 }
 
 .job-box {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1864,13 +1865,29 @@ body {
   gap: 0.25rem;
   min-width: 0;
   padding: 0.75rem 0.5rem;
-  box-shadow: -1px 0 0 var(--mud-palette-divider);
   text-align: center;
+}
+
+/* Legacy look: a light vertical separator between the header boxes, inset from the top and bottom. It sits 1px
+   left of each box, so the one on the first box of every row falls outside the header and is clipped by its
+   overflow: hidden, leaving separators only between boxes, also when the boxes wrap onto more rows. */
+.job-box::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0.75rem;
+  bottom: 0.75rem;
+  width: 1px;
+  background: var(--mud-palette-text-primary);
+  opacity: 0.85;
 }
 
 .job-box--wide,
 .job-box--order {
   grid-column: span 2;
+}
+
+.job-box--order {
   align-items: flex-start;
   text-align: left;
 }
