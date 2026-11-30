@@ -1840,6 +1840,23 @@ body {
   text-align: center;
 }
 
+/* "Ensaio válido" as one more question row: the wrapper dissolves into the grid, the label takes the question
+   label's column and text style, the select spans the NOK / OK columns (right-aligned, same width). */
+.jobs-questions .field-select {
+  display: contents;
+}
+
+.jobs-questions .field-select-label {
+  color: inherit;
+  font-size: inherit;
+}
+
+.jobs-questions .field-select-input {
+  grid-column: 2 / span 2;
+  width: 100%;
+  min-width: 0;
+}
+
 /* Job details (legacy jobDetais/jobDetails.css): the header boxes wrap onto more rows when space runs out (§8.4
    rule 3); the cost summary / state dates / table / observations grid is 65 % / 35 % on wide screens and one column
    below 960 px; the cost table keeps its five columns and scrolls inside itself on a phone (§8.4 rule 5). */
@@ -1922,7 +1939,22 @@ body {
 .job-grid {
   display: grid;
   grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
-  gap: 0.5rem;
+}
+
+/* Legacy .grid-box: the four boxes (summary, state dates, cost table, observations/verifications) sit edge to edge,
+   each with a 1px white border and the page background (no paper surface, no rounded corners). */
+.job-grid > .job-summary,
+.job-grid > .job-dates,
+.job-grid > .job-costs,
+.job-grid > .job-side {
+  border: 1px solid var(--mud-palette-text-primary);
+  border-radius: 0;
+  background: transparent;
+  padding: 1rem;
+}
+
+.job-side .mud-paper {
+  background: transparent;
 }
 
 /* One column when the cost table (42rem) and the side column (about 22rem) do not fit side by side: a container
@@ -1947,7 +1979,6 @@ body {
 .job-dates {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
-  padding: 0.5rem;
 }
 
 .job-summary-box,
@@ -1958,18 +1989,44 @@ body {
   justify-content: space-around;
   gap: 0.25rem;
   min-width: 0;
+  min-height: 8.5rem;
   padding: 0.5rem;
   text-align: center;
 }
 
+/* Legacy .box-1: white separators between the summary boxes. */
+.job-summary-box {
+  border-right: 1px solid var(--mud-palette-text-primary);
+}
+
+.job-summary-box:last-child {
+  border-right: none;
+}
+
+/* Legacy .priceBox: the two small figures sit stacked in the top-right corner of the box. */
+.job-summary-box {
+  position: relative;
+}
+
+.job-summary-box > .job-small {
+  position: absolute;
+  top: 0.1rem;
+  right: 1rem;
+  text-align: right;
+}
+
+.job-summary-box > .job-small + .job-small {
+  top: 1.6rem;
+}
+
 .job-amount {
-  font-size: 1.4rem;
+  font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
 .job-small {
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -1977,7 +2034,6 @@ body {
 .job-costs {
   min-width: 0;
   overflow-x: auto;
-  padding: 0.5rem;
 }
 
 .job-summary,
@@ -1996,24 +2052,26 @@ body {
   max-width: 100%;
 }
 
+/* Legacy .flex-3/.box-3: five equal columns, every cell (the row label too) centred, 4rem rows; Automação,
+   Maquinação, Outros and Custo não qualidade start a group with extra space above (legacy mt-4). */
 .job-cost-row {
   display: grid;
-  grid-template-columns: minmax(9rem, 1.4fr) repeat(4, minmax(6.5rem, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   justify-items: center;
   min-width: 42rem;
-  min-height: 3.5rem;
-  font-size: 1.1rem;
+  min-height: 4rem;
+  font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
-.job-cost-row > :first-child {
-  justify-self: start;
+.job-cost-row--group {
+  margin-top: 1.5rem;
 }
 
 .job-cost-head {
-  font-size: 1.25rem;
-  font-weight: 500;
+  font-size: 1.5rem;
 }
 
 .job-register {
@@ -2023,6 +2081,13 @@ body {
 
 .job-register input {
   text-align: center;
+  -moz-appearance: textfield;
+}
+
+.job-register input::-webkit-outer-spin-button,
+.job-register input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .job-side {

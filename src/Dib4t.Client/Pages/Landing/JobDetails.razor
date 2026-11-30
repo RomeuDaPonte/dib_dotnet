@@ -114,7 +114,7 @@ else if (State.Job is { } job)
                 @foreach (var row in costs.Rows)
                 {
                     var type = TypeOf(row.Label);
-                    <div class="job-cost-row" data-testid="@($"job-row-{type}")">
+                    <div class="@RowClass(type)" data-testid="@($"job-row-{type}")">
                         <span>@row.Label</span>
                         <span>@row.Budgeted</span>
                         <MudTextField T="string" InputId="@($"job-register-{type}")" InputType="InputType.Number" Immediate="true" Class="job-register"
@@ -143,13 +143,11 @@ else if (State.Job is { } job)
                     </section>
                     <section class="job-checks" aria-label="Verificação de equipamento">
                         <h3>Verificação de equipamento</h3>
-                        @Questions(AssemblyQuestions, p => Answer(job.AssemblyStatistic, p))
-                        @if (!string.IsNullOrEmpty(job.AssemblyStatistic?.ValidTryOnFirstTest))
-                        {
-                            <LabeledSelect TValue="string" Id="job-first-test" Label="Ensaio válido" Value="@job.AssemblyStatistic.ValidTryOnFirstTest"
-                                           ValueChanged="@(v => State.VerificationChangedAsync("validTryOnFirstTest", v ?? QuestionResponses.DefaultFirstTestTry))"
-                                           Options="FirstTestOptions" Class="jobs-first-test" />
-                        }
+                        @Questions(AssemblyQuestions, p => Answer(job.AssemblyStatistic, p),
+                            string.IsNullOrEmpty(job.AssemblyStatistic?.ValidTryOnFirstTest) ? null :
+                            @<LabeledSelect TValue="string" Id="job-first-test" Label="Ensaio válido" Value="@job.AssemblyStatistic.ValidTryOnFirstTest"
+                                            ValueChanged="@(v => State.VerificationChangedAsync("validTryOnFirstTest", v ?? QuestionResponses.DefaultFirstTestTry))"
+                                            Options="FirstTestOptions" Class="jobs-first-test" />)
                         <div class="job-validated-by" data-testid="job-assembly-validated-by">@job.AssemblyStatistic?.ValidatedBy</div>
                     </section>
                 </MudPaper>
@@ -204,6 +202,12 @@ else if (State.NotFound)
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 
+    /// <summary>Legacy table: Automação, Maquinação, Outros and Custo não qualidade start a new group (extra space above).</summary>
+    private static string RowClass(string type) =>
+        type is TaskTypes.Automation or TaskTypes.Machining or TaskTypes.Others or "custoNaoQualidade"
+            ? "job-cost-row job-cost-row--group"
+            : "job-cost-row";
+
     private static bool IsHours(string type) => type is TaskTypes.Development or TaskTypes.Assembly or TaskTypes.Machining;
 
     private static string TypeOf(string label) => label switch
@@ -244,7 +248,7 @@ else if (State.NotFound)
 
     /// <summary>Materials and the non-quality cost: only the input ("-" for the budget, deviation and margin).</summary>
     private RenderFragment MoneyOnlyRow(string label, string type) =>
-        @<div class="job-cost-row" data-testid="@($"job-row-{type}")">
+        @<div class="@RowClass(type)" data-testid="@($"job-row-{type}")">
             <span>@label</span>
             <span>-</span>
             <MudTextField T="string" InputId="@($"job-register-{type}")" InputType="InputType.Number" Immediate="true" Class="job-register"
@@ -255,8 +259,11 @@ else if (State.NotFound)
             <span>-</span>
         </div>;
 
-    /// <summary>Legacy jobStatisticsQuestion.jsx: NOK / OK; unticking the ticked one is "n/a".</summary>
-    private RenderFragment Questions(IReadOnlyList<(string Property, string Label)> questions, Func<string, string?> answer) =>
+    /// <summary>Legacy jobStatisticsQuestion.jsx: NOK / OK; unticking the ticked one is "n/a". <paramref name="extra"/>
+    /// (the "Ensaio válido" select) is laid out as one more row of the grid: its label under the question labels, the
+    /// select under the two check boxes.</summary>
+    private RenderFragment Questions(IReadOnlyList<(string Property, string Label)> questions, Func<string, string?> answer,
+                                     RenderFragment? extra = null) =>
         @<div class="jobs-questions" role="group">
             <span></span><span class="jobs-question-head">NOK</span><span class="jobs-question-head">OK</span>
             @foreach (var (property, label) in questions)
@@ -270,5 +277,6 @@ else if (State.NotFound)
                              ValueChanged="@(c => State.VerificationChangedAsync(property, c ? QuestionResponses.Ok : QuestionResponses.NotApplicable))"
                              UserAttributes="@(new Dictionary<string, object> { ["aria-label"] = $"{label}: OK" })" />
             }
+            @extra
         </div>;
 }
