@@ -1274,6 +1274,7 @@ body {
   flex-direction: column;
   gap: 0.5rem;
   min-width: 0;
+  container: budget-details / inline-size;
 }
 
 .budget-header {
@@ -1440,6 +1441,249 @@ body {
 
 .budget-header-grid dd {
   margin: 0;
+}
+
+.budget-label--desktop {
+  display: none;
+}
+
+/* The edit button lives in the client line (desktop: right after the name); below desktop it keeps its place at the
+   identity box's top right. */
+.budget-box--identity {
+  position: relative;
+}
+
+.budget-box--identity:has(.budget-edit) {
+  padding-right: 4.5rem;
+}
+
+.budget-edit {
+  position: absolute;
+  top: 0.75rem;
+  right: 1rem;
+}
+
+/* Desktop (owner's UAT 2026-11-30): the legacy header. Six columns sm=1/3/2/2/2/2 (identity = 1 + 3, split
+   inside), "ORC / number / author" centered, "Cliente: / ATT: / Descritivo:" inline, "Margem [25] %" and
+   "[3750] €" on one line each, labels left of their fields in the conditions; no date (legacy shows none). Below
+   90rem wide (a 1920 px screen, menu open or closed; never a laptop, or a large font or zoom)
+   the wrapping boxes above stay. A container query: the space the header gets, not the viewport. */
+@container budget-details (min-width: 90rem) {
+  .budget-header {
+    grid-template-columns: minmax(0, 4fr) repeat(4, minmax(0, 2fr));
+  }
+
+  .budget-box {
+    padding: 0.25rem 1rem;
+  }
+
+  .budget-box--identity {
+    grid-column: auto;
+    align-items: stretch;
+    padding-block: 0;
+  }
+
+  .budget-header-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    grid-template-areas:
+      "number client"
+      "number person"
+      "author descriptive";
+    align-content: stretch;
+    gap: 0 1rem;
+  }
+
+  .budget-header-grid > div {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    min-width: 0;
+    padding: 0.125rem 0;
+    font-size: 1rem;
+  }
+
+  .budget-header-grid dt {
+    color: var(--mud-palette-text-primary);
+    font-size: inherit;
+  }
+
+  .budget-label--mobile {
+    display: none;
+  }
+
+  .budget-label--desktop {
+    display: inline;
+  }
+
+  /* The legacy separator between the number column and the client column, the whole height of the header. */
+  .budget-id-number,
+  .budget-id-author {
+    justify-content: center;
+    padding-right: 1rem !important;
+    box-shadow: 1px 0 0 var(--mud-palette-divider);
+    text-align: center;
+  }
+
+  .budget-id-number {
+    grid-area: number;
+    flex-direction: column;
+    gap: 0.5rem !important;
+  }
+
+  .budget-id-author {
+    grid-area: author;
+  }
+
+  .budget-id-author,
+  .budget-id-descriptive {
+    font-size: 0.75rem !important;
+  }
+
+  .budget-id-author dt,
+  .budget-id-date {
+    display: none !important;
+  }
+
+  .budget-id-client {
+    grid-area: client;
+  }
+
+  .budget-id-person {
+    grid-area: person;
+  }
+
+  .budget-id-descriptive {
+    grid-area: descriptive;
+  }
+
+  .budget-id-client dt::after,
+  .budget-id-person dt::after,
+  .budget-id-descriptive dt::after {
+    content: ":";
+  }
+
+  .budget-box--identity:has(.budget-edit) {
+    padding-right: 1rem;
+  }
+
+  .budget-client {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .budget-edit {
+    position: static;
+    flex: none;
+    margin-left: 0.25rem;
+  }
+
+  .budget-edit .mud-icon-button {
+    padding: 0.25rem;
+  }
+
+  /* Margem / Total: the field's own label sits left of the value ("Margem"); the total has none in legacy (kept
+     for screen readers). */
+  .budget-box--amounts {
+    justify-content: center;
+    gap: 0.25rem;
+    padding-block: 1.125rem 0.375rem;
+  }
+
+  .budget-amount .mud-input-control-input-container {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-end;
+  }
+
+  .budget-amount.mud-input-control {
+    margin: 0;
+  }
+
+  .budget-amount .mud-input-label {
+    position: static !important;
+    inset: auto !important;
+    order: -1;
+    flex: none;
+    padding: 0 0.5rem 0.25rem 0;
+    border-bottom: 1px solid var(--mud-palette-lines-inputs);
+    transform: none !important;
+    color: var(--mud-palette-text-primary) !important;
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  .budget-amount input.mud-input-root {
+    padding-block: 0.25rem;
+    font-size: 1.5rem !important;
+  }
+
+  .budget-amount .mud-input-adornment-text {
+    font-size: 1.5rem;
+    color: var(--mud-palette-text-primary);
+  }
+
+  .budget-amount .mud-input {
+    flex: 1 1 auto;
+    margin-top: 0 !important;
+  }
+
+  .budget-amount--total .mud-input-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .budget-total-line {
+    margin: 0.125rem 0;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  /* Conditions: label then a short centered field, right-aligned rows. */
+  .budget-box--terms {
+    justify-content: center;
+    gap: 0.25rem;
+  }
+
+  .budget-term,
+  .budget-term--payment.field-select {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  .budget-term .field-select-label,
+  .budget-term--payment .field-select-label {
+    color: var(--mud-palette-text-primary);
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .budget-term .mud-input-control {
+    flex: 0 0 6rem;
+    margin: 0;
+  }
+
+  .budget-term input {
+    padding-block: 0.125rem;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .budget-term--payment .field-select-input {
+    flex: 0 0 6rem;
+    width: 6rem;
+    min-width: 0;
+    min-height: 0;
+    padding: 0.125rem 0;
+    font-size: 0.75rem;
+  }
 }
 
 /* ---------------------------------------------------------------- Jobs board (/landing/job, PLAN.md §7.3, §8.4)

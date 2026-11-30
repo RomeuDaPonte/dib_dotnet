@@ -5,20 +5,25 @@
    legacy fontSize 30 px. *@
 <MudPaper Elevation="1" Class="budget-header">
     <section class="budget-box budget-box--identity" aria-label="Orçamento">
+        @* Desktop (lg+): the legacy columns, "ORC / number / author" then "Cliente: / ATT: / Descritivo:"; the
+           labels that differ are swapped by CSS (budget-label--desktop), the date is not shown there (legacy). *@
         <dl class="budget-header-grid">
-            <div><dt>Nº</dt><dd class="budget-number">@Budget.BudgetNumber@(Budget.Revision > 0 ? $" | R {Budget.Revision}" : string.Empty)</dd></div>
-            <div><dt>Cliente</dt><dd class="settings-wrap">@Budget.Client?.Name</dd></div>
-            <div><dt>Descritivo</dt><dd class="settings-wrap">@Budget.Descriptive</dd></div>
-            <div><dt>Responsável</dt><dd class="settings-wrap">@Budget.PersonInCharge</dd></div>
-            <div><dt>Elaborado por</dt><dd class="settings-wrap">@Budget.MadeBy?.Name</dd></div>
-            <div><dt>Data</dt><dd>@BudgetList.Date(Budget.Date, Zone)</dd></div>
+            <div class="budget-id-number"><dt><span class="budget-label--mobile">Nº</span><span class="budget-label--desktop">ORC</span></dt><dd class="budget-number">@Budget.BudgetNumber@(Budget.Revision > 0 ? $" | R {Budget.Revision}" : string.Empty)</dd></div>
+            @* The edit button follows the client's name on desktop (legacy); below that it sits at the box's top
+               right (absolute, budget-edit). *@
+            <div class="budget-id-client"><dt>Cliente</dt><dd class="budget-client"><span class="settings-wrap">@Budget.Client?.Name</span>@if (!Budget.HasGenerateJob)
+                {
+                    <span class="budget-edit">
+                        <MudTooltip Text="Editar orçamento">
+                            <MudIconButton Icon="@Icons.Material.TwoTone.Edit" aria-label="Editar orçamento" OnClick="OnEdit" />
+                        </MudTooltip>
+                    </span>
+                }</dd></div>
+            <div class="budget-id-descriptive"><dt>Descritivo</dt><dd class="settings-wrap">@Budget.Descriptive</dd></div>
+            <div class="budget-id-person"><dt><span class="budget-label--mobile">Responsável</span><span class="budget-label--desktop">ATT</span></dt><dd class="settings-wrap">@Budget.PersonInCharge</dd></div>
+            <div class="budget-id-author"><dt>Elaborado por</dt><dd class="settings-wrap">@Budget.MadeBy?.Name</dd></div>
+            <div class="budget-id-date"><dt>Data</dt><dd>@BudgetList.Date(Budget.Date, Zone)</dd></div>
         </dl>
-        @if (!Budget.HasGenerateJob)
-        {
-            <MudTooltip Text="Editar orçamento">
-                <MudIconButton Icon="@Icons.Material.TwoTone.Edit" aria-label="Editar orçamento" OnClick="OnEdit" />
-            </MudTooltip>
-        }
     </section>
 
     <section class="budget-box budget-box--actions" aria-label="Ações">
@@ -54,7 +59,7 @@
                       Value="@State.Margin.Display" ValueChanged="State.MarginChanged" OnBlur="_ => State.MarginBlurAsync()"
                       ReadOnly="@(!State.CanEdit)" OnKeyDown="e => State.LockedKey(e.Key)"
                       Adornment="Adornment.End" AdornmentText="%" />
-        <MudTextField T="string" InputId="budget-total" Label="Total" InputType="InputType.Number" Immediate="true" Class="budget-amount"
+        <MudTextField T="string" InputId="budget-total" Label="Total" InputType="InputType.Number" Immediate="true" Class="budget-amount budget-amount--total"
                       Value="@State.Total.Display" ValueChanged="State.TotalChanged" OnBlur="_ => State.TotalBlurAsync()"
                       ReadOnly="@(!State.CanEdit)" OnKeyDown="e => State.LockedKey(e.Key)"
                       Adornment="Adornment.End" AdornmentText="€" />
@@ -80,7 +85,7 @@
                           Value="@State.Validity.Display" ValueChanged="State.ValidityChanged" OnBlur="_ => State.ValidityBlurAsync()"
                           ReadOnly="@(!State.CanEdit)" OnKeyDown="e => State.LockedKey(e.Key)" />
         </div>
-        <div class="field-select">
+        <div class="field-select budget-term--payment">
             <label for="budget-payment" class="field-select-label">M / Pagamento</label>
             @* Re-created after a refused change, so the select shows the saved value again. *@
             <select @key="_paymentKey" id="budget-payment" class="field-select-input" value="@State.PaymentMethod"
