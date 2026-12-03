@@ -30,6 +30,11 @@ http://localhost:3010/api/database/restore` (open outside Production until the a
 Screenshots for the UAT review, both apps on the same seed side by side: `DIB4T_UAT_GALLERY=1 dotnet test --project
 tests/Dib4t.E2E --filter-class '*UatGalleryTests'` → `TestResults/uat-gallery/index.html` (about 5 min).
 
+Logging overhead check (PLAN.md §3.3, C11): `DIB4T_PERF=1 dotnet test --project tests/Dib4t.E2E --filter-class
+'*LoggingOverheadTests'` (about 15 min, `DIB4T_PERF_ROUND_SECONDS` sets the round length) runs 20 simulated users on
+the production fixture with logging on and off and simulates a month of logs → `TestResults/perf/logging-overhead.md`.
+`DIB4T_E2E_LOGGING=off` runs the E2E suite with logging off (leave out `*LogsTests`, which need it).
+
 The import compatibility suite (`tests/Dib4t.ImportCompatibility.Tests`) also restores a full, real production
 backup byte for byte when `DIB4T_FULL_BACKUP=<path to .dibbak>` is set (never commit that file); skipped otherwise.
 Its synthetic large backup is 32 MB; before a release run it at the legacy 1 GB limit with `DIB4T_LARGE_BACKUP_MB=1000`

@@ -78,7 +78,8 @@ public sealed class NewApp : IAppUnderTest, IAsyncDisposable
             .UseSetting("Mongo:ConnectionString", ConnectionString)
             .UseSetting("Logs:Path", LogStorePath)
             .UseSetting("Backup:Directory", BackupDirectory)
-            .UseSetting("Auth:UserCacheDuration", UserCacheDuration.ToString()));
+            .UseSetting("Auth:UserCacheDuration", UserCacheDuration.ToString())
+            .ConfigureLoggingSwitch());
         // A free port on the loopback interface the first time (UseKestrel(0) falls back to the fixed port 5000).
         _factory.UseKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, port));
         _factory.StartServer();
@@ -145,6 +146,12 @@ public sealed class NewApp : IAppUnderTest, IAsyncDisposable
         return DbSnapshot.From(collections);
     }
 
+    /// <summary>
+    /// <c>DIB4T_E2E_LOGGING=off</c>: the suite with logging off (every Serilog level above Fatal), for the logging
+    /// overhead check (PLAN.md §10 Phase 6). <c>LogsTests</c> need logging and fail then; leave them out.
+    /// </summary>
+    public static bool LoggingOff => Environment.GetEnvironmentVariable("DIB4T_E2E_LOGGING") == "off";
+
     public async ValueTask DisposeAsync()
     {
         if (_factory is not null)
@@ -162,5 +169,22 @@ public sealed class NewApp : IAppUnderTest, IAsyncDisposable
         {
             Directory.Delete(BackupDirectory, recursive: true);
         }
+    }
+}
+
+internal static class LoggingSwitch
+{
+    /// <summary>With <see cref="NewApp.LoggingOff"/>: every Serilog level above Fatal, so nothing reaches a sink.</summary>
+    public static IWebHostBuilder ConfigureLoggingSwitch(this IWebHostBuilder builder)
+    {
+        if (NewApp.LoggingOff)
+        {
+            foreach (var key in new[] { "Default", "Override:Microsoft", "Override:Microsoft.Hosting.Lifetime", "Override:System" })
+            {
+                builder.UseSetting("Serilog:MinimumLevel:" + key, "Fatal");
+            }
+        }
+
+        return builder;
     }
 }
