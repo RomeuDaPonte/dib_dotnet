@@ -389,12 +389,14 @@ public sealed class LayoutMatrixTests(E2EHarness harness) : E2ETest(harness)
 
     /// <summary>
     /// The pages to run: all of them, or only the keys in <c>DIB4T_LAYOUT_PAGES</c> (comma-separated, e.g.
-    /// <c>budgets,budgets-dialog</c>) while working on a page. <c>tools/verify.sh</c> leaves it unset.
+    /// <c>budgets,budgets-dialog</c>) while working on a page. <c>tools/verify.sh</c> leaves it unset. With
+    /// <c>DIB4T_E2E_LOGGING=off</c> the Registos pages are left out: they need log rows.
     /// </summary>
     private static LayoutPage[] Selected { get; } =
-        Environment.GetEnvironmentVariable("DIB4T_LAYOUT_PAGES") is { Length: > 0 } keys
-            ? [.. Pages.Where(p => keys.Split(',', StringSplitOptions.TrimEntries).Contains(p.Key, StringComparer.Ordinal))]
-            : Pages;
+        [.. (Environment.GetEnvironmentVariable("DIB4T_LAYOUT_PAGES") is { Length: > 0 } keys
+            ? Pages.Where(p => keys.Split(',', StringSplitOptions.TrimEntries).Contains(p.Key, StringComparer.Ordinal))
+            : Pages)
+            .Where(p => !(NewApp.LoggingOff && p.Key.StartsWith("settings-logs", StringComparison.Ordinal)))];
 
     /// <summary>A restore status as the server writes it (the result dialog takes it only with the id the page sent).</summary>
     private static string RestoreStatusJson(string stage, bool running, string id = "layout") =>
@@ -520,6 +522,11 @@ public sealed class LayoutMatrixTests(E2EHarness harness) : E2ETest(harness)
                 else localStorage.removeItem('token');
                 """);
             var page = context.Pages.Count > 0 ? context.Pages[0] : await context.NewPageAsync();
+
+            // Warm-up: a new profile has an empty cache, and the first combos start together, so the first load of the
+            // WASM app can take longer than the 15 s per-step timeout (the first case of a combo timed out on a cold run).
+            await page.GotoAsync("/", new() { Timeout = 90_000 });
+            await page.Locator("#email").WaitForAsync(new() { Timeout = 90_000 });
 
             foreach (var viewport in Viewports)
             {

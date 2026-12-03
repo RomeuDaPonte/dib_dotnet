@@ -1851,10 +1851,13 @@ body {
   font-size: inherit;
 }
 
+/* contain: inline-size: the select takes the width of the two check box columns but does not widen them (its own
+   width would squeeze the question column and push the select off a narrow screen). */
 .jobs-questions .field-select-input {
   grid-column: 2 / span 2;
   width: 100%;
   min-width: 0;
+  contain: inline-size;
 }
 
 /* Job details (legacy jobDetais/jobDetails.css): the header boxes wrap onto more rows when space runs out (§8.4
@@ -2003,20 +2006,25 @@ body {
   border-right: none;
 }
 
-/* Legacy .priceBox: the two small figures sit stacked in the top-right corner of the box. */
+/* Legacy .priceBox: the two small figures sit stacked in the top-right corner of the box, when the box is wide
+   enough for them to stay on one line each; in a narrow box (phone, big zoom or font) they stay in the column flow,
+   where they wrap without covering the total. */
 .job-summary-box {
   position: relative;
+  container: job-summary-box / inline-size;
 }
 
-.job-summary-box > .job-small {
-  position: absolute;
-  top: 0.1rem;
-  right: 1rem;
-  text-align: right;
-}
+@container job-summary-box (min-width: 12rem) {
+  .job-summary-box > .job-small {
+    position: absolute;
+    top: 0.1rem;
+    right: 1rem;
+    text-align: right;
+  }
 
-.job-summary-box > .job-small + .job-small {
-  top: 1.6rem;
+  .job-summary-box > .job-small + .job-small {
+    top: 1.6rem;
+  }
 }
 
 .job-amount {
@@ -2108,6 +2116,27 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  container: job-checks / inline-size;
+}
+
+/* Too narrow for a question beside its check boxes (phone at a big zoom or font size): the question takes its own
+   row and the check boxes go under the NOK / OK heads. */
+@container job-checks (max-width: 16rem) {
+  .jobs-questions > .jobs-question-label,
+  .jobs-questions .field-select-label {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Very narrow page: thinner padding around the boxes, so the NOK / OK columns stay on screen. */
+@container (max-width: 20rem) {
+  .job-grid > .job-summary,
+  .job-grid > .job-dates,
+  .job-grid > .job-costs,
+  .job-grid > .job-side,
+  .job-verifications {
+    padding: 0.25rem;
+  }
 }
 
 .job-checks h3 {

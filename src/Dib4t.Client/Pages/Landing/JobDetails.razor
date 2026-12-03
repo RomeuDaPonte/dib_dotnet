@@ -269,7 +269,7 @@ else if (State.NotFound)
             @foreach (var (property, label) in questions)
             {
                 var current = answer(property);
-                <span>@label</span>
+                <span class="jobs-question-label">@label</span>
                 <MudCheckBox T="bool" Value="@(current == QuestionResponses.NotOk)" Color="Color.Primary"
                              ValueChanged="@(c => State.VerificationChangedAsync(property, c ? QuestionResponses.NotOk : QuestionResponses.NotApplicable))"
                              UserAttributes="@(new Dictionary<string, object> { ["aria-label"] = $"{label}: NOK" })" />

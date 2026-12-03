@@ -104,9 +104,36 @@ public sealed class LegacyApp : IAppUnderTest, IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// The shell for legacy.sh. On Windows a bare <c>bash</c> resolves to <c>System32\bash.exe</c> (WSL) before PATH,
+    /// which fails when the default WSL distribution has no bash (e.g. <c>docker-desktop</c>): use Git Bash there.
+    /// <c>DIB4T_BASH</c> overrides.
+    /// </summary>
+    private static string Bash()
+    {
+        if (Environment.GetEnvironmentVariable("DIB4T_BASH") is { Length: > 0 } configured)
+        {
+            return configured;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            foreach (var root in new[] { Environment.GetEnvironmentVariable("ProgramFiles"), Environment.GetEnvironmentVariable("ProgramW6432") })
+            {
+                var gitBash = root is null ? null : Path.Combine(root, "Git", "bin", "bash.exe");
+                if (gitBash is not null && File.Exists(gitBash))
+                {
+                    return gitBash;
+                }
+            }
+        }
+
+        return "bash";
+    }
+
     private async Task<string> RunScriptAsync(string[] arguments, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        var start = new ProcessStartInfo("bash")
+        var start = new ProcessStartInfo(Bash())
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,

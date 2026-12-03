@@ -10,6 +10,7 @@ namespace Dib4t.E2E.Harness;
 public sealed class E2EHarness : IAsyncLifetime
 {
     private IPlaywright? _playwright;
+    private bool _disposed;
 
     public HarnessOptions Options { get; } = HarnessOptions.FromEnvironment();
 
@@ -34,13 +35,22 @@ public sealed class E2EHarness : IAsyncLifetime
         Legacy = new LegacyApp(Options);
         New = new NewApp();
 
-        // The legacy front-end compile and the containers dominate the start-up time: start everything in parallel.
-        var playwright = Microsoft.Playwright.Playwright.CreateAsync();
-        await Task.WhenAll(Legacy.StartAsync(cancellationToken), New.StartAsync(cancellationToken), playwright);
-        _playwright = await playwright;
-        Browser = await _playwright.Chromium.LaunchAsync(new() { Headless = !Options.Headed });
+        try
+        {
+            // The legacy front-end compile and the containers dominate the start-up time: start everything in parallel.
+            var playwright = Microsoft.Playwright.Playwright.CreateAsync();
+            await Task.WhenAll(Legacy.StartAsync(cancellationToken), New.StartAsync(cancellationToken), playwright);
+            _playwright = await playwright;
+            Browser = await _playwright.Chromium.LaunchAsync(new() { Headless = !Options.Headed });
 
-        await LoadSeedAsync(cancellationToken);
+            await LoadSeedAsync(cancellationToken);
+        }
+        catch
+        {
+            // Stop what did start: the legacy app holds fixed ports, so left running it blocks the next run.
+            await DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>Puts both databases back to the seed backup (for scenarios that need untouched data).</summary>
@@ -52,6 +62,12 @@ public sealed class E2EHarness : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         if (Browser is not null)
         {
             await Browser.DisposeAsync();

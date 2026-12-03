@@ -192,6 +192,11 @@ tree_pids() { # <pid>: the pid and all its descendants (npx -> react-scripts -> 
 stop_pid() { # <name>
   local f="$RUN_DIR/$1.pid"
   if pid_alive "$f"; then
+    # Git Bash / MSYS: node.exe and its children are native Windows processes that pgrep/kill don't see; stop the
+    # Windows process tree with taskkill (the shell's Windows pid is in /proc/<pid>/winpid).
+    if [ -r "/proc/$(cat "$f")/winpid" ] && command -v taskkill >/dev/null 2>&1; then
+      taskkill //T //F //PID "$(cat "/proc/$(cat "$f")/winpid")" >/dev/null 2>&1 || true
+    fi
     local pids; pids="$(tree_pids "$(cat "$f")")"
     # shellcheck disable=SC2086
     kill -TERM $pids 2>/dev/null || true
