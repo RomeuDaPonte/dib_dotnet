@@ -85,6 +85,25 @@ public sealed class JobsServiceTests
     private JobsService Service => new(_budgets, _tasks, _entities, _jobs, _printers, _nas, _labels, _time, Options.Create(new AppOptions()), _logger);
 
     [Fact]
+    public async Task The_counters_are_one_read_of_the_legacy_seven_counts()
+    {
+        IReadOnlyList<JobFilter>? asked = null;
+        _jobs.CountAsync(Arg.Do<IReadOnlyList<JobFilter>>(f => asked = f), Arg.Any<CancellationToken>()).Returns([40, 1, 2, 3, 4, 5, 6]);
+
+        var counts = await Service.CountAsync(Cancellation);
+
+        counts.Should().Be(new JobCounts(40, 1, 2, 3, 4, 5, 6));
+        asked.Should().BeEquivalentTo(
+            new[]
+            {
+                JobFilter.NotIn("Faturada", "Apagada"), JobFilter.InState("Desenvolvimento"), JobFilter.InState("Em Aprovação"),
+                JobFilter.InState("Aprovado"), JobFilter.InState("Maquinação"), JobFilter.InState("Montagem"), JobFilter.InState("Para faturação"),
+            },
+            o => o.WithStrictOrdering());
+        await _jobs.Received(1).CountAsync(Arg.Any<IReadOnlyList<JobFilter>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task The_checks_come_in_the_legacy_order_and_write_nothing()
     {
         var joi = await Service.CreateAsync(Body(finalPrice: 0), "Ana", Cancellation);

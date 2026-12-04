@@ -292,14 +292,10 @@ public sealed partial class JobsService(
     /// <summary><c>GET getCounts</c>: the open jobs (not billed or deleted) and the jobs of each state before billing.</summary>
     public async Task<JobCounts> CountAsync(CancellationToken cancellationToken)
     {
-        var open = await jobs.CountAsync(JobFilter.NotIn(JobStates.Billed, JobStates.Deleted), cancellationToken);
-        var counts = new int[6];
-        for (var i = 0; i < counts.Length; i++)
-        {
-            counts[i] = await jobs.CountAsync(JobFilter.InState(JobValidators.InitialStates[i]), cancellationToken);
-        }
-
-        return new JobCounts(open, counts[0], counts[1], counts[2], counts[3], counts[4], counts[5]);
+        // legacy: seven countDocuments one after the other; here one command (PLAN.md §10 Phase 6 performance check)
+        var counts = await jobs.CountAsync(
+            [JobFilter.NotIn(JobStates.Billed, JobStates.Deleted), .. JobValidators.InitialStates.Select(JobFilter.InState)], cancellationToken);
+        return new JobCounts(counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6]);
     }
 
     /// <summary><c>GET getUnfinished</c>: the jobs not billed or deleted, by due date, then by priority (<see cref="JobBoard.ByPriority"/>).</summary>

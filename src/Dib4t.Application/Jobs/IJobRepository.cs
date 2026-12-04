@@ -27,8 +27,8 @@ public interface IJobRepository
     /// </summary>
     Task<IReadOnlyList<PopulatedJob>> ListAsync(JobFilter filter, int limit, CancellationToken cancellationToken);
 
-    /// <summary><c>Job.find(filter).countDocuments()</c>.</summary>
-    Task<int> CountAsync(JobFilter filter, CancellationToken cancellationToken);
+    /// <summary><c>Job.find(filter).countDocuments()</c> for each of <paramref name="filters"/>, in one command.</summary>
+    Task<IReadOnlyList<int>> CountAsync(IReadOnlyList<JobFilter> filters, CancellationToken cancellationToken);
 
     /// <summary>
     /// Legacy <c>getValidTryOnFirstTestCountersByYear</c>'s three counts: the jobs in "Para faturação" or "Faturada"

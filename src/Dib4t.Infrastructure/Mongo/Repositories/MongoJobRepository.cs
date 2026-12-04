@@ -1,12 +1,12 @@
 using Dib4t.Application.Budgets;
 using Dib4t.Application.Jobs;
-using Dib4t.Domain.Entities;
 using Dib4t.Domain.Jobs;
 using Dib4t.Infrastructure.Mongo.Documents;
 using Dib4t.Infrastructure.Mongo.Serialization;
 using Dib4t.SharedKernel;
 using Dib4t.SharedKernel.Vocabulary;
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 
 namespace Dib4t.Infrastructure.Mongo.Repositories;
@@ -14,8 +14,9 @@ namespace Dib4t.Infrastructure.Mongo.Repositories;
 /// <summary>
 /// <c>jobs</c> (legacy <c>repositories/jobRepository.js</c> and the saves of <c>routes/job.js</c>). Reads work on the
 /// BSON documents, so a field that is missing stays apart from one stored <c>null</c> (§4.5 item 2) and unknown
-/// fields come along (<c>isHightPriority</c>, §4.5 item 4). The populated budget, client and author are read from
-/// <c>budgets</c>, <c>entities</c> and <c>users</c> (never the password hash), one query per collection for a list.
+/// fields come along (<c>isHightPriority</c>, §4.5 item 4). The populated budget, client and author (never the password
+/// hash) come with the job in one command for a single job (<c>$lookup</c>) and in one query per collection for a list
+/// (PLAN.md §10 Phase 6 performance check).
 /// </summary>
 internal sealed class MongoJobRepository(IMongoDatabase database) : IJobRepository
 {
@@ -51,11 +52,17 @@ internal sealed class MongoJobRepository(IMongoDatabase database) : IJobReposito
         "machiningStatistic", "assemblyStatistic", "priority", "__v", "comments", "jobStatisticsDates", "deliveryDate", "invoicedBy",
     };
 
+    /// <summary>The <c>$lookup</c> results (removed before a document is read: they are not job or budget fields).</summary>
+    private const string BudgetField = "__dib4tBudget";
+
+    private const string ClientField = "__dib4tClient";
+
+    private const string AuthorField = "__dib4tAuthor";
+
     private readonly IMongoCollection<JobDocument> _jobs = database.Collection<JobDocument>();
     private readonly IMongoCollection<BsonDocument> _raw = database.GetCollection<BsonDocument>(MongoCollectionNames.Jobs);
     private readonly IMongoCollection<BudgetDocument> _budgets = database.Collection<BudgetDocument>();
     private readonly IMongoCollection<BusinessEntityDocument> _entities = database.Collection<BusinessEntityDocument>();
-    private readonly IMongoCollection<UserDocument> _users = database.Collection<UserDocument>();
 
     public async Task<Job> InsertAsync(NewJob job, CancellationToken cancellationToken)
     {
@@ -86,8 +93,10 @@ internal sealed class MongoJobRepository(IMongoDatabase database) : IJobReposito
 
     public async Task<PopulatedJob?> FindByIdAsync(string id, JobPopulation populate, CancellationToken cancellationToken)
     {
-        var found = await _raw.Find(new BsonDocument("_id", ObjectId.Parse(id))).Limit(1).FirstOrDefaultAsync(cancellationToken);
-        return found is null ? null : (await PopulateAsync([found], populate, cancellationToken))[0];
+        var found = await _raw.Aggregate<BsonDocument>(
+            Pipeline(new BsonDocument("_id", ObjectId.Parse(id)), populate, limit: 1),
+            cancellationToken: cancellationToken).FirstOrDefaultAsync(cancellationToken);
+        return found is null ? null : Populated(found, populate);
     }
 
     public async Task<IReadOnlyList<PopulatedJob>> ListAsync(JobFilter filter, int limit, CancellationToken cancellationToken)
@@ -99,16 +108,49 @@ internal sealed class MongoJobRepository(IMongoDatabase database) : IJobReposito
         var sorted = found.Select((document, index) => (document, index))
             .OrderBy(e => e.document.TryGetValue("dueDate", out var due) && due.IsValidDateTime ? due.AsBsonDateTime.MillisecondsSinceEpoch : long.MinValue)
             .ThenBy(e => e.index)
-            .Select(e => e.document)
             .Take(limit)
+            .Select(e => ToDomain(Hydrate(e.document)))
             .ToList();
-        return await PopulateAsync(sorted, JobPopulation.BudgetAndClient, cancellationToken);
+
+        // Legacy populate(budget → client): one query per collection for the whole list. Measured against $lookup
+        // (PLAN.md §10 Phase 6 performance check): a list repeats few budgets and clients many times, and $lookup sends a
+        // copy of each with every job (billed list: 76 ms instead of 47 ms).
+        var budgetIds = sorted.Select(j => j.BudgetId).OfType<string>().Distinct(StringComparer.Ordinal).Select(ObjectId.Parse).ToList();
+        var budgets = budgetIds.Count == 0
+            ? []
+            : (await _budgets.Find(Builders<BudgetDocument>.Filter.In(b => b.Id, budgetIds)).ToListAsync(cancellationToken))
+                .ToDictionary(b => b.Id.ToString(), MongoBudgetRepository.ToDomain, StringComparer.Ordinal);
+        var clientIds = budgets.Values.Select(b => b.ClientId).OfType<string>().Distinct(StringComparer.Ordinal).Select(ObjectId.Parse).ToList();
+        var clients = clientIds.Count == 0
+            ? []
+            : (await _entities.Find(Builders<BusinessEntityDocument>.Filter.In(e => e.Id, clientIds)).ToListAsync(cancellationToken))
+                .ToDictionary(e => e.Id.ToString(), MongoEntityRepository.ToDomain, StringComparer.Ordinal);
+
+        return [.. sorted.Select(job => job.BudgetId is { } budgetId && budgets.TryGetValue(budgetId, out var budget)
+            ? new PopulatedJob(job, new BudgetDetails(budget, budget.ClientId is { } clientId ? clients.GetValueOrDefault(clientId) : null, null), JobPopulation.BudgetAndClient)
+            : new PopulatedJob(job, null, JobPopulation.BudgetAndClient))];
     }
 
-    public async Task<int> CountAsync(JobFilter filter, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<int>> CountAsync(IReadOnlyList<JobFilter> filters, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(filter);
-        return (int)await _raw.CountDocumentsAsync(Filter(filter), cancellationToken: cancellationToken);
+        ArgumentNullException.ThrowIfNull(filters);
+        if (filters.Count == 0)
+        {
+            return [];
+        }
+
+        // one $facet over the jobs, a $match + $count per filter (the same filters countDocuments would send; $count
+        // gives no document for 0)
+        var facets = new BsonDocument();
+        for (var i = 0; i < filters.Count; i++)
+        {
+            facets.Add(i.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                new BsonArray { new BsonDocument("$match", Filter(filters[i])), new BsonDocument("$count", "n") });
+        }
+
+        var result = await _raw.Aggregate<BsonDocument>(new[] { new BsonDocument("$facet", facets) }, cancellationToken: cancellationToken)
+            .FirstAsync(cancellationToken);
+        return [.. facets.Names.Select(name => result[name].AsBsonArray is [BsonDocument counted, ..] ? counted["n"].ToInt32() : 0)];
     }
 
     public async Task<ValidTryCounters> CountValidTryOnFirstTestAsync(long fromTime, long toTime, CancellationToken cancellationToken)
@@ -132,16 +174,25 @@ internal sealed class MongoJobRepository(IMongoDatabase database) : IJobReposito
 
     public async Task<PopulatedJob?> FindByBudgetNumberAsync(string budgetNumber, CancellationToken cancellationToken)
     {
-        // Legacy: Job.find().populate("budget") and the first job (natural order) whose budget has the number.
-        var budgetIds = await _budgets.Find(Builders<BudgetDocument>.Filter.Eq(b => b.BudgetNumber, budgetNumber))
-            .Project(b => b.Id).ToListAsync(cancellationToken);
-        if (budgetIds.Count == 0)
+        // Legacy: Job.find().populate("budget") (every job and its budget) and the first job (natural order) whose budget
+        // has the number. Here: the budgets of the number (the revisions), then the first job of one of them, populated
+        // with the budget already read. Two commands; starting from the jobs with a $lookup would look up a budget for
+        // every job until one matches.
+        var budgets = await _budgets.Find(Builders<BudgetDocument>.Filter.Eq(b => b.BudgetNumber, budgetNumber)).ToListAsync(cancellationToken);
+        if (budgets.Count == 0)
         {
             return null;
         }
 
-        var found = await _raw.Find(Builders<BsonDocument>.Filter.In("budget", budgetIds)).Limit(1).FirstOrDefaultAsync(cancellationToken);
-        return found is null ? null : (await PopulateAsync([found], JobPopulation.Budget, cancellationToken))[0];
+        var found = await _raw.Find(Builders<BsonDocument>.Filter.In("budget", budgets.Select(b => b.Id))).Limit(1).FirstOrDefaultAsync(cancellationToken);
+        if (found is null)
+        {
+            return null;
+        }
+
+        var job = ToDomain(Hydrate(found));
+        var budget = budgets.First(b => b.Id.ToString() == job.BudgetId);
+        return new PopulatedJob(job, new BudgetDetails(MongoBudgetRepository.ToDomain(budget), null, null), JobPopulation.Budget);
     }
 
     public async Task<JobForLabels?> FindForLabelsAsync(string budgetId, CancellationToken cancellationToken)
@@ -196,78 +247,86 @@ internal sealed class MongoJobRepository(IMongoDatabase database) : IJobReposito
         return read with { Job = ToDomain(answered) };
     }
 
-    private static FilterDefinition<BsonDocument> Filter(JobFilter filter)
+    private static BsonDocument Filter(JobFilter filter)
     {
-        var builder = Builders<BsonDocument>.Filter;
-        var result = builder.Empty;
+        var result = new BsonDocument();
         if (filter.States is { } states)
         {
-            result &= builder.In("state", states);
+            result.Add("state", new BsonDocument("$in", new BsonArray(states)));
         }
 
         if (filter.Excluded is { } excluded)
         {
-            result &= builder.Nin("state", excluded);
+            result.Add(filter.States is null ? "state" : "$and", filter.States is null
+                ? new BsonDocument("$nin", new BsonArray(excluded))
+                : new BsonArray { new BsonDocument("state", new BsonDocument("$nin", new BsonArray(excluded))) });
         }
 
         return result;
     }
 
-    /// <summary>Legacy <c>populate</c>: the budget (<c>null</c> when gone), then its client and author as asked.</summary>
-    private async Task<IReadOnlyList<PopulatedJob>> PopulateAsync(IReadOnlyList<BsonDocument> found, JobPopulation populate, CancellationToken cancellationToken)
+    /// <summary>
+    /// Legacy <c>populate</c> of one job as <c>$lookup</c> stages: the job's budget by <c>_id</c>, then the budget's
+    /// client and/or author as asked (the author without its password hash). Flat stages with
+    /// <c>localField</c>/<c>foreignField</c> only (a sub-pipeline per budget measured slower).
+    /// </summary>
+    private static BsonDocument[] Pipeline(BsonDocument match, JobPopulation populate, int limit)
     {
-        var jobs = found.Select(d => ToDomain(Hydrated(d))).ToList();
-        var budgetIds = jobs.Select(j => j.BudgetId).OfType<string>().Distinct(StringComparer.Ordinal).Select(ObjectId.Parse).ToList();
-        var budgets = budgetIds.Count == 0
-            ? []
-            : (await _budgets.Find(Builders<BudgetDocument>.Filter.In(b => b.Id, budgetIds)).ToListAsync(cancellationToken))
-                .ToDictionary(b => b.Id.ToString(), MongoBudgetRepository.ToDomain, StringComparer.Ordinal);
-
-        var clients = new Dictionary<string, BusinessEntity>(StringComparer.Ordinal);
-        var authors = new Dictionary<string, BudgetAuthor>(StringComparer.Ordinal);
+        var stages = new List<BsonDocument> { new("$match", match), new("$limit", limit) };
+        stages.Add(LookupStage(MongoCollectionNames.Budgets, "budget", BudgetField));
         if (populate != JobPopulation.Budget)
         {
-            var clientIds = budgets.Values.Select(b => b.ClientId).OfType<string>().Distinct(StringComparer.Ordinal).Select(ObjectId.Parse).ToList();
-            if (clientIds.Count > 0)
-            {
-                foreach (var entity in await _entities.Find(Builders<BusinessEntityDocument>.Filter.In(e => e.Id, clientIds)).ToListAsync(cancellationToken))
-                {
-                    clients[entity.Id.ToString()] = MongoEntityRepository.ToDomain(entity);
-                }
-            }
+            stages.Add(LookupStage(MongoCollectionNames.Entities, BudgetField + ".client", ClientField));
         }
 
         if (populate == JobPopulation.BudgetClientAndAuthor)
         {
-            var authorIds = budgets.Values.Select(b => b.MadeById).OfType<string>().Distinct(StringComparer.Ordinal).Select(ObjectId.Parse).ToList();
-            if (authorIds.Count > 0)
-            {
-                var users = await _users.Find(Builders<UserDocument>.Filter.In(u => u.Id, authorIds))
-                    .Project<UserDocument>(Builders<UserDocument>.Projection.Exclude(u => u.Password)).ToListAsync(cancellationToken);
-                foreach (var user in users)
-                {
-                    authors[user.Id.ToString()] = new BudgetAuthor(user.Id.ToString(), user.Name, user.Email, user.Roles, user.FieldOfCompetencies, user.Version);
-                }
-            }
+            stages.Add(LookupStage(MongoCollectionNames.Users, BudgetField + ".madeBy", AuthorField));
+            stages.Add(new BsonDocument("$unset", AuthorField + ".password"));
         }
 
-        return [.. jobs.Select(job =>
-        {
-            if (job.BudgetId is null || !budgets.TryGetValue(job.BudgetId, out var budget))
-            {
-                return new PopulatedJob(job, null, populate);
-            }
+        return [.. stages];
 
-            var client = budget.ClientId is { } clientId ? clients.GetValueOrDefault(clientId) : null;
-            var author = budget.MadeById is { } authorId ? authors.GetValueOrDefault(authorId) : null;
-            return new PopulatedJob(job, new BudgetDetails(budget, client, author), populate);
-        })];
+        static BsonDocument LookupStage(string from, string localField, string into) =>
+            new("$lookup", new BsonDocument { { "from", from }, { "localField", localField }, { "foreignField", "_id" }, { "as", into } });
     }
 
-    /// <summary>A stored job with the schema defaults Mongoose applies on read (missing top-level fields only).</summary>
-    private static BsonDocument Hydrated(BsonDocument stored)
+    /// <summary>
+    /// A job as <see cref="Pipeline"/> gives it → the populated job: the budget <c>null</c> when gone (or when the job's
+    /// <c>budget</c> is not an id), its client and author <c>null</c> when not asked or gone.
+    /// </summary>
+    private static PopulatedJob Populated(BsonDocument found, JobPopulation populate)
     {
-        var document = stored.DeepClone().AsBsonDocument;
+        var budget = First(found, BudgetField);
+        var client = First(found, ClientField) is { } entity ? MongoEntityRepository.ToDomain(BsonSerializer.Deserialize<BusinessEntityDocument>(entity)) : null;
+        var author = First(found, AuthorField) is { } user ? Author(BsonSerializer.Deserialize<UserDocument>(user)) : null;
+        var job = ToDomain(Hydrate(found));
+        return job.BudgetId is null || budget is null
+            ? new PopulatedJob(job, null, populate)
+            : new PopulatedJob(job, new BudgetDetails(MongoBudgetRepository.ToDomain(BsonSerializer.Deserialize<BudgetDocument>(budget)), client, author), populate);
+
+        // a lookup's result, removed from the job: [] when nothing matched (a budget is unique by _id)
+        static BsonDocument? First(BsonDocument job, string field)
+        {
+            if (!job.TryGetValue(field, out var value))
+            {
+                return null;
+            }
+
+            job.Remove(field);
+            return value.AsBsonArray.Count > 0 ? value.AsBsonArray[0].AsBsonDocument : null;
+        }
+    }
+
+    private static BudgetAuthor Author(UserDocument user) =>
+        new(user.Id.ToString(), user.Name, user.Email, user.Roles, user.FieldOfCompetencies, user.Version);
+
+    /// <summary>A copy of a stored job with the schema defaults Mongoose applies on read (missing top-level fields only).</summary>
+    private static BsonDocument Hydrated(BsonDocument stored) => Hydrate(stored.DeepClone().AsBsonDocument);
+
+    /// <summary><see cref="Hydrated"/> in place, for a document read only to be answered.</summary>
+    private static BsonDocument Hydrate(BsonDocument document)
+    {
         foreach (var (field, value) in SchemaDefaults)
         {
             if (!document.Contains(field))
