@@ -12,6 +12,9 @@ public sealed class E2EHarness : IAsyncLifetime
     private IPlaywright? _playwright;
     private bool _disposed;
 
+    /// <summary>The password of every user of the seed backup (<c>tools/legacy/dibbak.cs</c> anonymize).</summary>
+    public const string SeedPassword = "dib4t-dev";
+
     public HarnessOptions Options { get; } = HarnessOptions.FromEnvironment();
 
     public LegacyApp Legacy { get; private set; } = null!;
@@ -68,13 +71,31 @@ public sealed class E2EHarness : IAsyncLifetime
         }
 
         _disposed = true;
+        var errors = new List<Exception>();
+        try
+        {
+            // The whole run's log store, before the app and its store go away (PLAN.md §3.3: "an integration test fails
+            // if any of these appears in the log store after a full E2E run").
+            IReadOnlyList<string> secrets = New is null ? [] : await New.SecretsInLogStoreAsync([SeedPassword], CancellationToken.None);
+            if (secrets.Count > 0)
+            {
+                errors.Add(new InvalidOperationException(
+                    $"secrets in the new app's log store after the run ({secrets.Count}):{Environment.NewLine}" + string.Join(Environment.NewLine, secrets.Take(20))));
+            }
+        }
+#pragma warning disable CA1031 // a failed scan is reported, the apps are still stopped
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            errors.Add(ex);
+        }
+
         if (Browser is not null)
         {
             await Browser.DisposeAsync();
         }
 
         _playwright?.Dispose();
-        var errors = new List<Exception>();
         foreach (var app in new IAsyncDisposable?[] { New, Legacy })
         {
             try
@@ -94,7 +115,7 @@ public sealed class E2EHarness : IAsyncLifetime
 
         if (errors.Count > 0)
         {
-            throw new AggregateException("stopping the E2E apps failed", errors);
+            throw new AggregateException("the E2E run's end checks or stopping the apps failed", errors);
         }
     }
 }

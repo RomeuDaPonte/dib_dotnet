@@ -22,7 +22,7 @@ internal static class NasCommands
         ArgumentNullException.ThrowIfNull(folder);
         var path = folder.Path;
         commands = null;
-        if (!TryQuote(path, out var quoted))
+        if (!IsSafePath(path) || !TryQuote(path, out var quoted))
         {
             return false;
         }
@@ -42,7 +42,9 @@ internal static class NasCommands
     {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(renamed);
-        command = TryQuote(current.Path, out var source) && TryQuote(renamed.Path, out var target) ? $"mv {source} {target}" : null;
+        command = IsSafePath(current.Path) && IsSafePath(renamed.Path) && TryQuote(current.Path, out var source) && TryQuote(renamed.Path, out var target)
+            ? $"mv {source} {target}"
+            : null;
         return command is not null;
     }
 
@@ -60,7 +62,7 @@ internal static class NasCommands
         ArgumentNullException.ThrowIfNull(job);
         commands = null;
         var (from, to) = (budget.Path, job.Path);
-        if (!TryQuote(from, out _) || !TryQuote(to, out _))
+        if (!IsSafePath(from) || !IsSafePath(to))
         {
             return false;
         }
@@ -71,6 +73,20 @@ internal static class NasCommands
             [$"mv {Quote($"{from}/Documentos")} {Quote(documents)}", $"mv {Quote($"{from}/Geometria")} {Quote(geometry)}"],
             [CheckCommand(documents), CheckCommand(geometry)]);
         return true;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="path"/> may be sent to the NAS: no NUL (it cannot be passed to <c>sh</c>), and no
+    /// <c>.</c> or <c>..</c> folder name, so a client name or descriptive can never lead a <c>mkdir</c> or <c>mv</c>
+    /// outside <c>/share/Orçamentos</c> or <c>/share/Obras</c> (security review, PLAN.md §10 Phase 6). Real data has
+    /// none (<c>tests/fixtures/legacy/ssh/folder-name-chars.json</c>: no <c>/</c> in any client name or descriptive).
+    /// A <c>/</c> inside a descriptive still makes nested folders (D21).
+    /// </summary>
+    public static bool IsSafePath(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return !path.Contains('\0', StringComparison.Ordinal)
+            && !path.Split('/').Any(segment => segment is "." or "..");
     }
 
     /// <summary>

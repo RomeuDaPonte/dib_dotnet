@@ -8,6 +8,10 @@ using Microsoft.AspNetCore.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Security review (PLAN.md §10 Phase 6): no request body over 1 MB (Kestrel's default is 30 MB). JSON bodies stop at
+// 100 kB anyway (LegacyJsonBody); only the restore upload raises its own limit ([RequestSizeLimit], 1 GiB).
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = LegacyJsonBody.MaxRequestBodyBytes);
+
 builder.Services.AddApplication();
 builder.Services.AddOptions<Dib4t.Application.Common.AppOptions>()
     .Bind(builder.Configuration.GetSection(Dib4t.Application.Common.AppOptions.SectionName))

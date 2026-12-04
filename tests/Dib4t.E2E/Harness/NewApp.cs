@@ -131,6 +131,23 @@ public sealed class NewApp : IAppUnderTest, IAsyncDisposable
                 response.Content, System.Text.Json.JsonSerializerOptions.Web, cancellationToken);
     }
 
+    /// <summary>
+    /// Security review (PLAN.md §3.3, §10 Phase 6): the secrets found in the log store after the run, by shape (any
+    /// JWT or bcrypt hash) and by value (the app's <c>Jwt:Key</c>, the seed users' and test users' passwords).
+    /// Empty when logging is off.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> SecretsInLogStoreAsync(IEnumerable<string> passwords, CancellationToken cancellationToken)
+    {
+        if (LoggingOff || _factory is null || !File.Exists(LogStorePath))
+        {
+            return [];
+        }
+
+        var key = _factory.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["Jwt:Key"];
+        return await Dib4t.Tests.Common.Logging.LogStoreSecretScan.FindAsync(
+            LogStorePath, [.. passwords, TestUser.Password, key ?? string.Empty], cancellationToken);
+    }
+
     private static TestUser HarnessUser { get; } = TestUser.Admin with { Name = "E2E harness", Email = "e2e.harness@dib4t.local" };
 
     public async Task<DbSnapshot> SnapshotAsync(CancellationToken cancellationToken)

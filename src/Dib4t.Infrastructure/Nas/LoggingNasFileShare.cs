@@ -15,7 +15,7 @@ internal sealed partial class LoggingNasFileShare(string reason, ILogger<Logging
     {
         if (!NasCommands.TryCreateBudgetFolder(folder, out var commands))
         {
-            LogNulRefused(folder.Path);
+            LogPathRefused(folder.Path);
             return Task.FromResult(NasResult.Failed);
         }
 
@@ -31,7 +31,7 @@ internal sealed partial class LoggingNasFileShare(string reason, ILogger<Logging
     {
         if (!NasCommands.TryRenameBudgetFolder(current, renamed, out var command))
         {
-            LogNulRefused(renamed.Path);
+            LogPathRefused(renamed.Path);
             return Task.FromResult(NasResult.Failed);
         }
 
@@ -43,7 +43,7 @@ internal sealed partial class LoggingNasFileShare(string reason, ILogger<Logging
     {
         if (!NasCommands.TryMoveToJob(budget, job, out var commands))
         {
-            LogNulRefused(job.Path);
+            LogPathRefused(job.Path);
             return Task.FromResult(NasResult.Failed);
         }
 
@@ -58,6 +58,6 @@ internal sealed partial class LoggingNasFileShare(string reason, ILogger<Logging
     [LoggerMessage(EventId = 140, Level = LogLevel.Information, Message = "NAS off ({Reason}), would run: {Command}")]
     private partial void LogWouldRun(string reason, string command);
 
-    [LoggerMessage(EventId = 141, Level = LogLevel.Error, Message = "NAS path refused, it contains a NUL character: {Path}")]
-    private partial void LogNulRefused(string path);
+    [LoggerMessage(EventId = 141, Level = LogLevel.Error, Message = "NAS path refused, it contains a NUL character or a . or .. folder name: {Path}")]
+    private partial void LogPathRefused(string path);
 }

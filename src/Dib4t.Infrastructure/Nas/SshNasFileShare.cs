@@ -26,7 +26,7 @@ internal sealed partial class SshNasFileShare(IOptions<NasOptions> options, ILog
         ArgumentNullException.ThrowIfNull(folder);
         if (!NasCommands.TryCreateBudgetFolder(folder, out var commands))
         {
-            LogNulRefused(folder.Path);
+            LogPathRefused(folder.Path);
             return Task.FromResult(NasResult.Failed);
         }
 
@@ -52,7 +52,7 @@ internal sealed partial class SshNasFileShare(IOptions<NasOptions> options, ILog
         ArgumentNullException.ThrowIfNull(renamed);
         if (!NasCommands.TryRenameBudgetFolder(current, renamed, out var command))
         {
-            LogNulRefused(renamed.Path);
+            LogPathRefused(renamed.Path);
             return Task.FromResult(NasResult.Failed);
         }
 
@@ -64,7 +64,7 @@ internal sealed partial class SshNasFileShare(IOptions<NasOptions> options, ILog
         ArgumentNullException.ThrowIfNull(job);
         if (!NasCommands.TryMoveToJob(budget, job, out var commands))
         {
-            LogNulRefused(job.Path);
+            LogPathRefused(job.Path);
             return Task.FromResult(NasResult.Failed);
         }
 
@@ -220,6 +220,6 @@ internal sealed partial class SshNasFileShare(IOptions<NasOptions> options, ILog
     [LoggerMessage(EventId = 144, Level = LogLevel.Warning, Message = "NAS folder not there after the move (D4, the job is created anyway): {Command}")]
     private partial void LogMovedFolderMissing(string command);
 
-    [LoggerMessage(EventId = 139, Level = LogLevel.Error, Message = "NAS path refused, it contains a NUL character: {Path}")]
-    private partial void LogNulRefused(string path);
+    [LoggerMessage(EventId = 139, Level = LogLevel.Error, Message = "NAS path refused, it contains a NUL character or a . or .. folder name: {Path}")]
+    private partial void LogPathRefused(string path);
 }

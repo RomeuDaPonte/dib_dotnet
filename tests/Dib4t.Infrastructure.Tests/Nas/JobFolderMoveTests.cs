@@ -112,6 +112,16 @@ public sealed class JobFolderMoveTests(NasFake nas) : IClassFixture<NasFake>, IA
         (await nas.CommandsAsync()).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task A_dot_dot_folder_name_is_refused_before_anything_is_sent()
+    {
+        var result = await Adapter().MoveBudgetFolderToJobAsync(Budget with { ClientName = ".." }, Job, Cancellation);
+        var off = await new LoggingNasFileShare("x", new ListLogger<LoggingNasFileShare>()).MoveBudgetFolderToJobAsync(Budget, Job with { Descriptive = "a/../../b" }, Cancellation);
+
+        (result, off).Should().Be((NasResult.Failed, NasResult.Failed));
+        (await nas.CommandsAsync()).Should().BeEmpty();
+    }
+
     private SshNasFileShare Adapter() => new(Options.Create(new NasOptions
     {
         Enabled = true,

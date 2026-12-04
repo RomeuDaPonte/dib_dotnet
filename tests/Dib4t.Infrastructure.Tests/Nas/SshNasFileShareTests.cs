@@ -182,6 +182,31 @@ public sealed class SshNasFileShareTests(NasFake nas) : IClassFixture<NasFake>, 
         _logger.Entries.Select(e => e.EventId).Should().Equal(139, 139);
     }
 
+    [Theory]
+    [InlineData("..", "Caixa")]
+    [InlineData("../../..", "Caixa")]
+    [InlineData("Fundição Norte", "x/../../../etc")]
+    [InlineData("Fundição Norte", "x/./y")]
+    public async Task A_dot_or_dot_dot_folder_name_is_refused_before_connecting(string client, string descriptive)
+    {
+        var folder = NonNfc with { ClientName = client, Descriptive = descriptive };
+
+        var result = await Adapter().CreateBudgetFolderAsync(folder, Cancellation);
+        var renamed = await Adapter().RenameBudgetFolderAsync(NonNfc, folder, Cancellation);
+        var renamedFrom = await Adapter().RenameBudgetFolderAsync(folder, NonNfc, Cancellation);
+
+        (result, renamed, renamedFrom).Should().Be((NasResult.Failed, NasResult.Failed, NasResult.Failed));
+        _logger.Entries.Select(e => e.EventId).Should().Equal(139, 139, 139);
+        (await nas.CommandsAsync()).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("26-0001 - Suporte 30/40 mm")] // D21: a / in an existing descriptive still makes nested folders
+    [InlineData("26-0001 - ...")]
+    [InlineData("26-0001 - x/..y/.z")]
+    public void Dots_inside_a_folder_name_are_allowed(string lastPart) =>
+        NasCommands.IsSafePath($"/share/Orçamentos/2026/Cliente/{lastPart}").Should().BeTrue();
+
     private SshNasFileShare Adapter(Action<NasOptions>? configure = null)
     {
         var options = new NasOptions

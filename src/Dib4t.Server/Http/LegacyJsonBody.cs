@@ -15,6 +15,12 @@ public static class LegacyJsonBody
     /// <summary>body-parser's default <c>limit: "100kb"</c>.</summary>
     public const int MaxBytes = 100 * 1024;
 
+    /// <summary>
+    /// The server's limit for any request body (Kestrel <c>MaxRequestBodySize</c>): 1 MB, ten times a JSON body. Only
+    /// the restore upload has a higher one.
+    /// </summary>
+    public const long MaxRequestBodyBytes = 1024 * 1024;
+
     private const string JsonMediaType = "application/json";
 
     /// <summary>The parsed body, or (in <c>Error</c>) the legacy error response to send instead.</summary>
@@ -30,14 +36,22 @@ public static class LegacyJsonBody
         using var buffer = new MemoryStream();
         var chunk = new byte[8192];
         int read;
-        while ((read = await request.Body.ReadAsync(chunk, request.HttpContext.RequestAborted)) > 0)
+        try
         {
-            if (buffer.Length + read > MaxBytes)
+            while ((read = await request.Body.ReadAsync(chunk, request.HttpContext.RequestAborted)) > 0)
             {
-                return (empty, Text(StatusCodes.Status413PayloadTooLarge, "request entity too large"));
-            }
+                if (buffer.Length + read > MaxBytes)
+                {
+                    return (empty, TooLarge());
+                }
 
-            buffer.Write(chunk.AsSpan(0, read));
+                buffer.Write(chunk.AsSpan(0, read));
+            }
+        }
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            // A Content-Length over the server's limit (MaxRequestBodyBytes): Kestrel refuses before the first byte.
+            return (empty, TooLarge());
         }
 
         var bytes = buffer.GetBuffer().AsMemory(0, (int)buffer.Length);
@@ -67,6 +81,8 @@ public static class LegacyJsonBody
             return (empty, Text(StatusCodes.Status400BadRequest, "Bad Request"));
         }
     }
+
+    private static IResult TooLarge() => Text(StatusCodes.Status413PayloadTooLarge, "request entity too large");
 
     private static IResult Text(int status, string text) =>
         Results.Text(text, LegacyResults.TextContentType, statusCode: status);
