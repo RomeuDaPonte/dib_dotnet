@@ -2126,6 +2126,16 @@ body {
   .jobs-questions .field-select-label {
     grid-column: 1 / -1;
   }
+
+  /* Without this, auto-placement puts the two check boxes in columns 1 and 2 of the next row, on top of each
+     other and not under their heads. */
+  .jobs-questions > .jobs-question-label + * {
+    grid-column: 2;
+  }
+
+  .jobs-questions > .jobs-question-label + * + * {
+    grid-column: 3;
+  }
 }
 
 /* Very narrow page: thinner padding around the boxes, so the NOK / OK columns stay on screen. */
