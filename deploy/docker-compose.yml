@@ -1,0 +1,51 @@
+# PLAN.md §12: the new app in production, next to the legacy containers (which this file never touches, C10).
+# Exactly two containers: the new database (mongo:9.0.8, no host port) and the app (UI + /api on :3010).
+#
+#   cp dib4t.env.example .env      # then fill it in (never commit it): see deploy/README.md
+#   docker load -i dib4t-dotnet-<version>.tar.gz
+#   docker compose up -d
+#
+# Project name "dib4t": its containers, network and volumes never clash with the legacy stack.
+
+name: dib4t
+
+services:
+  dib4t-db:
+    image: mongo:9.0.8
+    platform: linux/amd64
+    command: ["--wiredTigerCacheSizeGB", "0.5"]   # < 20 users; raise only if data + indexes grow past ~400 MB
+    mem_limit: 1g
+    ulimits: { nofile: { soft: 64000, hard: 64000 } }
+    volumes: ["dib4t-db-data:/data/db"]
+    # No "ports": the database is reachable only from the app, on this project's network.
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    stop_grace_period: 30s
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+    restart: unless-stopped
+
+  dib4t-app:
+    image: dib4t-dotnet:${DIB4T_VERSION:?set DIB4T_VERSION in .env}
+    platform: linux/amd64
+    ports: ["${DIB4T_PORT:-3010}:3010"]
+    mem_limit: 512m
+    env_file: [.env]   # Jwt__Key, Nas__*, LabelPrinter__Enabled, Backup__*: deploy/README.md
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "3010"
+      Mongo__ConnectionString: mongodb://dib4t-db:27017/dib4t?retryWrites=false
+    volumes:
+      - dib4t-logs:/app/logs                                         # SQLite log store (Settings → Registos)
+      - ${DIB4T_BACKUP_DIR:?set DIB4T_BACKUP_DIR in .env}:/app/backups  # NAS folder: scheduled + pre-restore backups
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+    depends_on: { dib4t-db: { condition: service_healthy } }
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+volumes:
+  dib4t-db-data: {}
+  dib4t-logs: {}

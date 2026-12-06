@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using Dib4t.Application.Database;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Dib4t.Infrastructure.Backup;
@@ -11,9 +11,10 @@ public sealed class BackupOptions
     public const string SectionName = "Backup";
 
     /// <summary>
-    /// Folder of the automatic pre-restore backups: <c>/app/backups</c> in the container (a volume,
-    /// <c>appsettings.json</c>), <c>backups</c> next to the server in Development; a relative path is relative to the
-    /// working directory. Empty: a folder in the system's temporary directory.
+    /// Folder of the automatic pre-restore backups and of the scheduled backups: <c>/app/backups</c> in the container
+    /// (in production a NAS folder mounted there, <c>appsettings.json</c>), <c>backups</c> next to the server in
+    /// Development; a relative path is relative to the working directory. Empty: a folder in the system's temporary
+    /// directory.
     /// </summary>
     public string Directory { get; set; } = string.Empty;
 
@@ -21,9 +22,51 @@ public sealed class BackupOptions
     [Range(1, 1000)]
     public int PreRestoreKeep { get; set; } = 5;
 
+    /// <summary>
+    /// How many scheduled backups the folder holds at most: after each new one, the oldest beyond this are deleted (with
+    /// 5 already there, the new one is written and the oldest goes; with fewer, nothing is deleted).
+    /// </summary>
+    [Range(1, 1000)]
+    public int Keep { get; set; } = 5;
+
+    /// <summary>The daily backup (<see cref="ScheduledBackupService"/>), section <c>Backup:Schedule</c>.</summary>
+    public ScheduledBackupOptions Schedule { get; set; } = new();
+
     /// <summary>The configured folder, or the default one.</summary>
     public string ResolvedDirectory => Path.GetFullPath(
         string.IsNullOrWhiteSpace(Directory) ? Path.Combine(Path.GetTempPath(), "dib4t-backups") : Directory);
+}
+
+/// <summary>Section <c>Backup:Schedule</c> (PLAN.md §12): a full backup every day at <see cref="At"/> in <see cref="TimeZone"/>.</summary>
+public sealed class ScheduledBackupOptions
+{
+    /// <summary>
+    /// Default: on in Production only, so development and test servers never write backups on their own. Set
+    /// <c>false</c> to switch it off in Production, <c>true</c> to try it elsewhere.
+    /// </summary>
+    public bool? Enabled { get; set; }
+
+    /// <summary>Local time of the daily backup: after the 02:00 log cleanup, so they never overlap.</summary>
+    public TimeOnly At { get; set; } = new(3, 0);
+
+    /// <summary>IANA time zone of <see cref="At"/> (the container runs in UTC).</summary>
+    [Required]
+    public string TimeZone { get; set; } = "Europe/Lisbon";
+
+    /// <summary>While a backup or restore someone started is running, the scheduled backup tries again this often.</summary>
+    [Range(typeof(TimeSpan), "00:00:00.001", "01:00:00")]
+    public TimeSpan BusyRetryInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>Whether the daily backup runs in <paramref name="environment"/>.</summary>
+    public bool IsEnabledIn(IHostEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(environment);
+        return Enabled ?? environment.IsProduction();
+    }
+
+    /// <summary>The time zone, or <see langword="null"/> when the system does not know it.</summary>
+    public TimeZoneInfo? FindTimeZone() =>
+        TimeZoneInfo.TryFindSystemTimeZoneById(TimeZone, out var zone) ? zone : null;
 }
 
 /// <summary>
@@ -34,49 +77,6 @@ internal sealed class FilePreRestoreBackupStore(IOptions<BackupOptions> options)
 {
     public const string Prefix = "dib4t-pre-restore-";
 
-    public async Task<string> SaveAsync(Func<Stream, Task> write, DateTime createdAt)
-    {
-        ArgumentNullException.ThrowIfNull(write);
-        var directory = options.Value.ResolvedDirectory;
-        Directory.CreateDirectory(directory);
-
-        var stamp = DateTime.SpecifyKind(createdAt, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH-mm-ss-fff'Z'", CultureInfo.InvariantCulture);
-        var fileName = $"{Prefix}{stamp}{DibbakFormat.FileExtension}";
-        for (var copy = 1; File.Exists(Path.Combine(directory, fileName)); copy++)
-        {
-            fileName = $"{Prefix}{stamp}-{copy}{DibbakFormat.FileExtension}";
-        }
-
-        var partial = Path.Combine(directory, $".{fileName}.partial");
-        try
-        {
-            await using (var file = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
-            {
-                await write(file);
-                await file.FlushAsync();
-            }
-
-            File.Move(partial, Path.Combine(directory, fileName));
-        }
-        catch
-        {
-            File.Delete(partial);
-            throw;
-        }
-
-        Prune(directory);
-        return fileName;
-    }
-
-    /// <summary>Keeps the newest <see cref="BackupOptions.PreRestoreKeep"/> automatic backups (the names sort by time).</summary>
-    private void Prune(string directory)
-    {
-        var old = Directory.EnumerateFiles(directory, $"{Prefix}*{DibbakFormat.FileExtension}")
-            .OrderByDescending(Path.GetFileName, StringComparer.Ordinal)
-            .Skip(options.Value.PreRestoreKeep);
-        foreach (var file in old)
-        {
-            File.Delete(file);
-        }
-    }
+    public Task<string> SaveAsync(Func<Stream, Task> write, DateTime createdAt) =>
+        BackupFolder.SaveAsync(options.Value.ResolvedDirectory, Prefix, options.Value.PreRestoreKeep, write, createdAt);
 }

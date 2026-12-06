@@ -33,7 +33,8 @@ public class AppWithMongo : IAsyncLifetime
                 .UseEnvironment("Development")
                 .UseSetting("Mongo:ConnectionString", _mongo.ConnectionString(name))
                 .UseSetting("Logs:Path", LogStorePath)
-                .UseSetting("Backup:Directory", BackupDirectory);
+                .UseSetting("Backup:Directory", BackupDirectory)
+                .UseSetting("Backup:Schedule:Enabled", "false"); // on in Production: its catch-up would hold the database lock
             ConfigureWebHost(builder);
         });
     }

@@ -19,6 +19,7 @@ builder.Services.AddOptions<Dib4t.Application.Common.AppOptions>()
     .ValidateOnStart();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddStartupSeeding();
+builder.Services.AddScheduledBackup();
 builder.Services.AddDib4tAuth(builder.Configuration);
 builder.AddDib4tLogging();
 builder.Services.AddExceptionHandler<LegacyExceptionHandler>();

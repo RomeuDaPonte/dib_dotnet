@@ -124,6 +124,7 @@ internal static class LogCategoryMap
     [
         ("Serilog.AspNetCore.RequestLoggingMiddleware", LogCategories.Http),
         ("Dib4t.Infrastructure.Mongo", LogCategories.Database),
+        ("Dib4t.Infrastructure.Backup.ScheduledBackupService", LogCategories.Jobs),
         ("Dib4t.Infrastructure.Backup", LogCategories.Database),
         ("Dib4t.Infrastructure.Nas", LogCategories.Nas),
         ("Dib4t.Infrastructure.Printing", LogCategories.Printer),

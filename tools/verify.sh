@@ -103,6 +103,10 @@ if [ "$IMAGE" = 1 ]; then
   [ "$(docker exec "$SMOKE_CONTAINER" id -u)" != "0" ] || fail "image: container runs as root"
   DIB4T_LEGACY_ROOT=/nonexistent docker compose -f docker-compose.dev.yml --profile legacy config -q || fail "docker-compose.dev.yml"
   echo "  docker-compose.dev.yml is valid"
+  prod="$(mktemp -d)"; cp deploy/docker-compose.yml "$prod/" && cp deploy/dib4t.env.example "$prod/.env"
+  docker compose -f "$prod/docker-compose.yml" config -q || { rm -rf "$prod"; fail "deploy/docker-compose.yml"; }
+  rm -rf "$prod"; sh -n deploy/check-nas.sh || fail "deploy/check-nas.sh"
+  echo "  deploy/docker-compose.yml (with dib4t.env.example) and deploy/check-nas.sh are valid"
 fi
 
 ok "All green ($((SECONDS - START)) s). Ready to commit."

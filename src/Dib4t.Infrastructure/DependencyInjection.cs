@@ -27,7 +27,12 @@ public static class DependencyInjection
         services.AddLogStore(configuration);
         services.AddMongo(configuration);
         services.AddScoped<IDatabaseBackupService, MongoDatabaseBackupService>();
-        services.AddOptions<BackupOptions>().Bind(configuration.GetSection(BackupOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<BackupOptions>()
+            .Bind(configuration.GetSection(BackupOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(options => options.Schedule.FindTimeZone() is not null,
+                "Backup:Schedule:TimeZone is not a time zone this system knows (IANA id, e.g. Europe/Lisbon).")
+            .ValidateOnStart();
         services.AddSingleton<IPreRestoreBackupStore, FilePreRestoreBackupStore>();
         services.AddScoped<IUserRepository, MongoUserRepository>();
         services.AddScoped<IPricesRepository, MongoPricesRepository>();
@@ -52,6 +57,18 @@ public static class DependencyInjection
     public static IServiceCollection AddStartupSeeding(this IServiceCollection services)
     {
         services.AddHostedService<StartupSeeding>();
+        return services;
+    }
+
+    /// <summary>
+    /// The daily backup of the database (<see cref="ScheduledBackupService"/>, PLAN.md §12; its options are bound by
+    /// <see cref="AddInfrastructure"/>). Separate for the same reason as <see cref="AddStartupSeeding"/>: it shares the
+    /// <c>DatabaseOperationLock</c> that <c>AddApplication()</c> registers.
+    /// </summary>
+    public static IServiceCollection AddScheduledBackup(this IServiceCollection services)
+    {
+        services.AddSingleton<ScheduledBackupService>();
+        services.AddHostedService(provider => provider.GetRequiredService<ScheduledBackupService>());
         return services;
     }
 

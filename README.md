@@ -51,6 +51,23 @@ docker compose -f docker-compose.dev.yml up -d --build                     # new
 docker compose -f docker-compose.dev.yml --profile legacy up -d --build    # legacy app :3000/:3001 + mongo:4.1.4
 ```
 
+Production (the NAS, next to the legacy app): [`deploy/README.md`](deploy/README.md) is the runbook (on-site checks,
+pilot with NAS/printers off, switch-over, rollback); `deploy/docker-compose.yml` and `deploy/dib4t.env.example`.
+
+## Scheduled backup
+
+In Production the app writes a full `.dibbak` every day at 03:00 Europe/Lisbon to `Backup__Directory` (`/app/backups`,
+a NAS folder mounted there) as `dib4t-scheduled-<UTC time>.dibbak` and keeps at most 5 (PLAN.md §12): with 5 there, the new one is written and the oldest deleted. At startup it
+catches up when the newest one is more than 24 h old. It waits while a backup or restore runs; a failure is logged as
+an Error (Registos, category `Jobs`) and leaves no partial file. Other files in the folder are never deleted.
+
+| Variable | Default | |
+|---|---|---|
+| `Backup__Schedule__Enabled` | `true` in Production | `false` switches it off; `true` runs it in any environment |
+| `Backup__Schedule__At`, `Backup__Schedule__TimeZone` | `03:00`, `Europe/Lisbon` | after the 02:00 log cleanup |
+| `Backup__Keep` | `5` | scheduled backups kept (the pre-restore ones: `Backup__PreRestoreKeep`, `5`) |
+| `Backup__Schedule__BusyRetryInterval` | `00:01:00` | how often it tries again while the database is busy |
+
 ## NAS folders (Production only)
 
 Budget create/clone make the budget's folder on the NAS over SSH, and renaming revision 0 renames it (PLAN.md §5).
