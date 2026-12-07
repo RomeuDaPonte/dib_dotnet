@@ -72,6 +72,13 @@ public static class DependencyInjection
         return services;
     }
 
+    /// <summary>The database check behind <c>/health</c> (<see cref="MongoHealthCheck"/>, PLAN.md §12).</summary>
+    public static IHealthChecksBuilder AddDatabaseHealthCheck(this IHealthChecksBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        return builder.AddCheck<MongoHealthCheck>("mongo");
+    }
+
     private static void AddAuthAdapters(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<JwtOptions>()

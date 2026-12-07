@@ -47,6 +47,9 @@ public sealed class LogsEndpointTests(LoggingApp app) : IClassFixture<LoggingApp
     [Fact]
     public async Task A_change_is_found_by_its_request_id_and_by_text()
     {
+        // The token check of a user not cached yet reads "users" before the user is known (a row without userName).
+        // Another test of this class usually did that first; run alone (or first), this request does it.
+        (await _admin.GetAsync(new Uri("/api/account/me", UriKind.Relative), Cancellation)).EnsureSuccessStatusCode();
         using var create = await _admin.PostAsync(new Uri("/api/printer-settings", UriKind.Relative),
             new StringContent("""{"ip":"10.1.2.77","port":9100,"templateName":"producao"}""", Encoding.UTF8, "application/json"), Cancellation);
         create.EnsureSuccessStatusCode();

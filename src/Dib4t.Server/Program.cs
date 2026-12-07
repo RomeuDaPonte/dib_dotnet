@@ -6,6 +6,12 @@ using Dib4t.Server.Http;
 using Dib4t.Server.Logging;
 using Microsoft.AspNetCore.Diagnostics;
 
+// The container's health check (PLAN.md §12): the image has no curl, so the app asks its own /health and exits.
+if (args is [HealthEndpoint.ProbeArgument])
+{
+    return await HealthEndpoint.RunProbeAsync();
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Security review (PLAN.md §10 Phase 6): no request body over 1 MB (Kestrel's default is 30 MB). JSON bodies stop at
@@ -21,6 +27,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddStartupSeeding();
 builder.Services.AddScheduledBackup();
 builder.Services.AddDib4tAuth(builder.Configuration);
+builder.Services.AddDib4tHealthChecks();
 builder.AddDib4tLogging();
 builder.Services.AddExceptionHandler<LegacyExceptionHandler>();
 builder.Services.AddControllers().AddJsonOptions(json =>
@@ -58,9 +65,11 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapDib4tHealth();
 app.MapControllers();
 app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(Dib4t.Client.Routes).Assembly);
 
 await app.RunAsync();
+return 0;

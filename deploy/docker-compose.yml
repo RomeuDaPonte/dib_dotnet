@@ -42,6 +42,13 @@ services:
       - dib4t-logs:/app/logs                                         # SQLite log store (Settings → Registos)
       - ${DIB4T_BACKUP_DIR:?set DIB4T_BACKUP_DIR in .env}:/app/backups  # NAS folder: scheduled + pre-restore backups
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+    # GET /health: healthy while the app and its database answer (no curl in the image: the app is its own probe).
+    healthcheck:
+      test: ["CMD", "dotnet", "Dib4t.Server.dll", "--health-check"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     depends_on: { dib4t-db: { condition: service_healthy } }
     stop_grace_period: 30s
     restart: unless-stopped

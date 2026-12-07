@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using Dib4t.Infrastructure.Logging;
+using Dib4t.Server.Http;
 using Dib4t.SharedKernel;
 using Microsoft.Extensions.Options;
 using Serilog;
@@ -88,9 +89,16 @@ public static partial class LoggingSetup
     /// <summary>
     /// Only API requests are logged at Information and up ("every API request"); static files and the host page at
     /// Verbose (off). 5xx Error, 4xx Warning; browsing the logs (<c>/api/logs</c>) at Debug so it does not flood them.
+    /// The container's <c>/health</c> probe (every 30 s) at Verbose, its 503 too: the failed check itself is logged
+    /// by the health check service with its reason.
     /// </summary>
     internal static LogEventLevel RequestLevel(HttpContext context, double elapsedMs, Exception? exception)
     {
+        if (exception is null && context.Request.Path.StartsWithSegments(HealthEndpoint.Path, StringComparison.OrdinalIgnoreCase))
+        {
+            return LogEventLevel.Verbose;
+        }
+
         var status = context.Response.StatusCode;
         if (exception is not null || status >= StatusCodes.Status500InternalServerError)
         {

@@ -97,6 +97,10 @@ if [ "$IMAGE" = 1 ]; then
   check /_framework/blazor.web.js 200
   check /api/does-not-exist 404
   check /api/account/me 401
+  check /health 503   # no database in the smoke test: the app runs, its database does not answer
+  probe=$(docker exec "$SMOKE_CONTAINER" dotnet Dib4t.Server.dll --health-check) && fail "image: health probe passed without a database: $probe"
+  echo "  health probe in the container -> $probe"
+  [ "${probe%% *}" = "503" ] || fail "image: health probe answered: $probe"
   body=$(curl -s -X POST -H 'content-type: application/json' -d '{}' "http://127.0.0.1:$SMOKE_PORT/api/account/login")
   echo "  POST /api/account/login {} -> $body"
   [ "$body" = '"email" is required' ] || fail "image: login validation answered: $body"

@@ -32,4 +32,8 @@ ENV ASPNETCORE_HTTP_PORTS=3010 \
     ASPNETCORE_ENVIRONMENT=Production
 EXPOSE 3010
 VOLUME ["/app/logs"]
+# The container manager shows "healthy" only while the app answers and its database answers a ping (GET /health).
+# No curl in this image: the app is its own probe (exit 0 = healthy). start-period covers startup on the NAS.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+  CMD ["dotnet", "Dib4t.Server.dll", "--health-check"]
 ENTRYPOINT ["dotnet", "Dib4t.Server.dll"]

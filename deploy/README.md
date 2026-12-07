@@ -69,7 +69,7 @@ Keep `Nas__Enabled=false` and `LabelPrinter__Enabled=false` for now. `.env` hold
 
 ```sh
 docker compose up -d
-docker compose ps                                      # dib4t-db healthy, dib4t-app running
+docker compose ps                                      # both "healthy" (dib4t-app after ~30 s: its first /health check)
 docker compose logs dib4t-app                           # Production shows warnings and errors only: expect at most the
                                                        # Nas__HostFingerprint warning while it is empty
 ```
@@ -132,6 +132,7 @@ volumes), `docker compose down -v` (also deletes its database and log store).
 |---|---|
 | Daily backup | `DIB4T_BACKUP_DIR`: `dib4t-scheduled-<UTC time>.dibbak`, 03:00 Lisbon, at most 5: with 5 already there the new one is written and the oldest deleted (`Backup__Keep`). A day missed (NAS or app off) is made up at the next start. A restore keeps its own `dib4t-pre-restore-*` copy of the database it replaced (newest 5). Files you put in the folder yourself are never deleted. |
 | Restore one of those | Definições → Base de dados → "Restaurar Backup" with the `.dibbak` file. |
+| Health | `docker compose ps` or the NAS's container UI: `dib4t-app` **healthy** while the app and its database answer (`GET /health`, checked every 30 s); **unhealthy** after 3 failed checks in a row (~1.5 min). Unhealthy does not restart anything: look at `docker compose logs dib4t-app` ("Health check mongo … Unhealthy" names the reason) and at `dib4t-db`. A crashed app is restarted by Docker (`restart: unless-stopped`). |
 | Logs | Definições → Registos (one month kept, cleanup at 02:00); `docker compose logs dib4t-app` shows only warnings and errors. |
 | Update to a new version | Step 1 with the new tag, `DIB4T_VERSION` in `.env`, `docker compose up -d`. The database and logs stay. |
 | Everyone signed out / token leaked | Change `Jwt__Key`, `docker compose up -d`. |
