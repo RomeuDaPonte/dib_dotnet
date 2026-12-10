@@ -23,6 +23,21 @@ public sealed class HostingTests(HostingTests.App factory) : IClassFixture<Hosti
         html.Should().NotContain("<h1>");
     }
 
+    /// <summary>
+    /// ADR-0001: users open http://&lt;NAS IP&gt;:&lt;port&gt;, where browsers hide crypto.subtle and the WebAssembly
+    /// runtime would not start. The page puts a stand-in in place before blazor.web.js loads the runtime.
+    /// </summary>
+    [Fact]
+    public async Task Host_page_lets_the_runtime_start_over_plain_HTTP()
+    {
+        var html = await _client.GetStringAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        var shim = html.IndexOf("Object.defineProperty(window.crypto, \"subtle\"", StringComparison.Ordinal);
+        shim.Should().BeGreaterThan(-1);
+        shim.Should().BeLessThan(html.IndexOf("_framework/blazor.web", StringComparison.Ordinal));
+        html.Should().Contain("!window.isSecureContext");
+    }
+
     [Fact]
     public async Task Blazor_framework_script_is_served()
     {

@@ -22,6 +22,10 @@ hostname, no DNS entry and no public access.
     `localhost` counts as secure and would hide the problem.
   - No service worker / PWA, no `crypto.subtle` in the client, no camera APIs (the readings scanner is a keyboard
     wedge device, not the camera).
+  - The .NET WebAssembly runtime (`dotnet.js`) itself refuses to start without `crypto.subtle` ("This engine doesn't
+    support crypto.subtle"), although it uses it only for the opt-in interpreter PGO cache (off). `App.razor` puts a
+    stand-in `crypto.subtle` in place before the runtime loads, on non-secure origins only. Check it again on every
+    .NET upgrade (`grep subtle dotnet*.js` in `microsoft.netcore.app.runtime.mono.browser-wasm`).
 - `localStorage` (login token, §4.6) is per origin. A user who switches between two addresses of the same server
   (e.g. two IPs) logs in once per address. Expected; not a problem.
 - The JWT key and every secret stay server side; the LAN is not treated as trusted for authorization (every

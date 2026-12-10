@@ -5,6 +5,21 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @* ADR-0001: users open http://<NAS IP>:<port>, plain HTTP. Browsers hide crypto.subtle outside a secure context
+       (https:// or localhost), and the .NET WebAssembly runtime (dotnet.js) refuses to start without it ("This engine
+       doesn't support crypto.subtle"), although it uses it for nothing else than the opt-in interpreter PGO cache
+       (off here). This stand-in lets it start; the app itself never uses crypto.subtle (ADR-0001). Must run before
+       blazor.web.js loads the runtime. *@
+    <script>
+        if (!window.isSecureContext && window.crypto && !window.crypto.subtle) {
+            Object.defineProperty(window.crypto, "subtle", {
+                configurable: true,
+                value: Object.freeze({
+                    digest: () => Promise.reject(new DOMException("crypto.subtle needs HTTPS.", "NotSupportedError")),
+                }),
+            });
+        }
+    </script>
     <BasePath />
     <ResourcePreloader />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />

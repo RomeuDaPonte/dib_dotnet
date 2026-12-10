@@ -15,7 +15,7 @@ Files in this folder:
 
 Contents: [1. The values](#1-the-values-for-env) · [2. Create .env](#2-create-env-on-the-pc) ·
 [3. Backup folder](#3-the-backup-folder) · [4. Images](#4-the-images) · [5. Start](#5-start) ·
-[6. HTTPS](#6-https-required) · [7. Import the old app's data](#7-import-the-old-apps-data) ·
+[6. Opening the app](#6-opening-the-app) · [7. Import the old app's data](#7-import-the-old-apps-data) ·
 [8. Checks N2 and N3](#8-checks-n2-and-n3) · [9. Switch-over](#9-switch-over) · [10. New versions](#10-deploying-a-new-version) ·
 [11. Troubleshooting](#11-troubleshooting) · [Rollback](#rollback)
 
@@ -27,7 +27,7 @@ On the NAS every command runs in an SSH session as an administrator, in the app'
 | `.env` key | Value | How to get it |
 |---|---|---|
 | `DIB4T_VERSION` | e.g. `1.0.0` | The **tag** of the app image loaded on the NAS: `docker images` lists `<name>  <tag>`. The name must be `dib4t-dotnet` (see [4](#4-the-images)). |
-| `DIB4T_PORT` | e.g. `3010` | The NAS port of the app (any free port). Inside the container the app always listens on 3010. Free = `docker ps --format '{{.Ports}}' \| grep ':<port>->'` and `netstat -tln \| grep ':<port> '` print nothing. Avoid 4000–4002 (old app), 8080 and 443 (QTS). Users do not open this port directly: they use HTTPS ([6](#6-https-required)). |
+| `DIB4T_PORT` | e.g. `3010` | The NAS port of the app (any free port). Inside the container the app always listens on 3010. Free = `docker ps --format '{{.Ports}}' \| grep ':<port>->'` and `netstat -tln \| grep ':<port> '` print nothing. Avoid 4000–4002 (old app), 8080 and 443 (QTS). Users open `http://<NAS IP>:<DIB4T_PORT>` ([6](#6-opening-the-app)). |
 | `DIB4T_BACKUP_DIR` | e.g. `/share/DIB4TwebApp/Backup_BD` | A folder on a NAS share, writable by the container's user ([3](#3-the-backup-folder)). Always under `/share`: outside it is the NAS system area, partly rebuilt at every restart. |
 | `Jwt__Key` | 64 hex characters | Generate once (PowerShell below, or `openssl rand -hex 32` on the NAS). Changing it later signs everyone out. |
 | `Nas__Host` | `192.168.2.10` | The NAS IP: QTS Control Panel → Network & Virtual Switch, or `ip -4 addr show`. |
@@ -160,22 +160,27 @@ Within a minute of the first start the backup folder holds `dib4t-scheduled-<UTC
 Definições → Registos (category Jobs) shows "Scheduled backup finished: …"; the console log shows nothing when it
 succeeds.
 
-## 6. HTTPS (required)
+## 6. Opening the app
 
-**The app does not start in a browser over plain `http://192.168.2.10:<port>`.** The .NET runtime that runs the app in
-the browser requires `crypto.subtle`, which browsers only offer on a secure origin (`https://`, or `localhost`). Over
-plain HTTP the browser console shows "This engine doesn't support crypto.subtle" and the page stays blank. Users must
-open the app over HTTPS.
+Users open **`http://<NAS IP>:<DIB4T_PORT>`**: plain HTTP by IP, like the old app (ADR-0001). For example, with the NAS
+at `192.168.2.10` and `DIB4T_PORT=3010`: `http://192.168.2.10:3010`. Allow that port in the QTS firewall (QuFirewall)
+if it is on. Nothing else to set up: no certificate, no reverse proxy.
 
-**QTS reverse proxy** (no change to the app or the image): QTS → Control Panel → Network & File Services → Network
-Access → **Reverse Proxy** → Add:
+The .NET runtime in the browser checks for `crypto.subtle`, which browsers only offer over `https://` or on
+`localhost`. Over plain HTTP the app's page puts a stand-in in its place (`src/Dib4t.Server/Components/App.razor`), so
+the app starts on any address.
+
+### Optional: HTTPS through the QTS reverse proxy
+
+Not needed. Only if you want HTTPS anyway (no change to the app or the image): QTS → Control Panel → Network & File
+Services → Network Access → **Reverse Proxy** → Add:
 
 | Field | Value |
 |---|---|
 | Source protocol / host / port | `HTTPS` / `*` (or the NAS IP) / a free port, e.g. `8443` |
 | Destination protocol / host / port | `HTTP` / `127.0.0.1` / `<DIB4T_PORT>` |
 
-Users then open **`https://192.168.2.10:8443`**. Allow that port in the QTS firewall (QuFirewall) if it is on.
+Users then open `https://192.168.2.10:8443`. Allow that port in the QTS firewall (QuFirewall) if it is on.
 
 **Certificate.** The proxy uses the NAS certificate (Control Panel → Security → SSL Certificate & Private Key):
 
@@ -188,13 +193,10 @@ Users then open **`https://192.168.2.10:8443`**. Allow that port in the QTS fire
 ([7](#7-import-the-old-apps-data)): the restore uploads a large file, and a proxy limit on the upload size would show
 here (error 413).
 
-**Only to look at the app on one PC before the proxy exists:** Chrome/Edge → `chrome://flags/#unsafely-treat-insecure-origin-as-secure`
-(Edge: `edge://flags/…`), add `http://192.168.2.10:<DIB4T_PORT>`, Enabled, restart the browser. Not a solution for users.
-
 ## 7. Import the old app's data
 
 1. Old app (`http://192.168.2.10:4000`) → Definições → Base de Dados → **Transferir Backup** (`dib4t-backup-….dibbak`).
-2. New app (`https://192.168.2.10:8443`) → sign in with the old app's default administrator (seeded on the empty
+2. New app (`http://192.168.2.10:<DIB4T_PORT>`) → sign in with the old app's default administrator (seeded on the empty
    database) → Definições → Base de Dados → **Restaurar Backup** with that file. Before replacing anything the app keeps
    its current database as `dib4t-pre-restore-….dibbak` in the backup folder.
 3. The result dialog must report **no differences** (collections, counts, every document's checksum, indexes). Any
@@ -230,7 +232,7 @@ Record the result (date, OK or what differed) in PLAN.md §5.1.
    2. `.env`: `Nas__Password=<new>`, `Nas__Enabled=true`, `LabelPrinter__Enabled=true`.
    3. `docker compose up -d`; `docker compose ps`: both healthy.
 5. N2 and N3 if not done during the pilot ([8](#8-checks-n2-and-n3), steps 2–4).
-6. Users use `https://192.168.2.10:8443` from now on. The old app stays installed and unchanged; by agreement nobody
+6. Users use `http://192.168.2.10:<DIB4T_PORT>` from now on. The old app stays installed and unchanged; by agreement nobody
    works in it.
 7. First day: Registos shows no errors in categories Nas or Printer.
 8. Next morning: a new `dib4t-scheduled-<date>T03-00-…Z.dibbak` in the backup folder (the name is in UTC: `T03-00` in
@@ -264,11 +266,11 @@ outside working hours. Example: 1.0.0 → 1.1.0.
 | Symptom | Cause and fix |
 |---|---|
 | `pull access denied for dib4t-dotnet, repository does not exist` | No image `dib4t-dotnet:<DIB4T_VERSION>` on the NAS: not loaded, loaded under another name (`docker tag`, [4](#4-the-images)), or `.env` has CRLF line endings ([2](#2-create-env-on-the-pc)). |
-| Blank page; browser console: "This engine doesn't support crypto.subtle" | The app was opened over plain HTTP: use the HTTPS address ([6](#6-https-required)). |
-| Page does not load at all | `docker compose ps` (healthy? which port?), then `curl http://127.0.0.1:<DIB4T_PORT>/health` on the NAS. Healthy there: check the address (`https://`, the proxy port) and the QTS firewall. From a PC: `Test-NetConnection 192.168.2.10 -Port 8443`. |
+| Blank page; browser console: "This engine doesn't support crypto.subtle" | The browser still has a page from an image built before plain HTTP worked: load the new image ([10](#10-deploying-a-new-version)), then reload with Ctrl+F5. |
+| Page does not load at all | `docker compose ps` (healthy? which port?), then `curl http://127.0.0.1:<DIB4T_PORT>/health` on the NAS. Healthy there: check the address (`http://`, `DIB4T_PORT`) and the QTS firewall. From a PC: `Test-NetConnection 192.168.2.10 -Port <DIB4T_PORT>`. |
 | "Scheduled backup to /app/backups failed … Access to the path … is denied" | User 1654 cannot write to the backup folder ([3](#3-the-backup-folder)). After fixing it: `docker compose restart dib4t-app` (the missed backup is made at start). Old errors stay in `docker compose logs`: use `--since 2m`. |
 | `dib4t-app` unhealthy | Its database does not answer: `docker compose logs dib4t-app` ("Health check mongo … Unhealthy" names the reason), `docker compose ps dib4t-db`. Unhealthy restarts nothing: `docker compose restart dib4t-app`. A crash is restarted by Docker. |
-| Change the app's port | `DIB4T_PORT` in `.env`, `docker compose up -d`, and the destination port of the reverse proxy rule. |
+| Change the app's port | `DIB4T_PORT` in `.env`, `docker compose up -d` (and the destination port of the reverse proxy rule, if you use one). |
 | Everyone signed out / a token leaked | New `Jwt__Key` in `.env`, `docker compose up -d`. |
 | Restore a backup | Definições → Base de Dados → Restaurar Backup with a `.dibbak` file; check the verification result. |
 | Logs | Definições → Registos (one month kept, cleanup at 02:00; ~1.25 GB for a month, never over 2 GB). |
