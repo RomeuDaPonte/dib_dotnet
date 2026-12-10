@@ -4,13 +4,14 @@
 @* Legacy components/entities/entitiesTable.jsx + entityTableHead.jsx: filter ("filtrar"), "Add Entidade", table
    sorted by name (sortable Nome, Localidade, Tipo), edit per row, pagination 5/10/25 (25), dense switch (on). The
    table scrolls inside its own container instead of widening the page (§8.4 rule 5). *@
-<MudPaper Elevation="1" Class="settings entities">
-    <div class="settings-toolbar">
+<div class="settings entities page-stack">
+    <MudPaper Elevation="1" Class="settings-toolbar">
         <MudTextField T="string" Value="_filter" ValueChanged="ApplyFilter" Immediate="true" Label="filtrar" InputId="entities-filter"
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Normal" Class="settings-filter" />
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenNew" Class="settings-add">Add Entidade</MudButton>
-    </div>
-    <MudTable @ref="_table" T="EntityResponse" Items="Visible" Dense="_dense" Hover="true" HorizontalScrollbar="true" Elevation="1"
+    </MudPaper>
+    <MudPaper Elevation="1">
+    <MudTable @ref="_table" T="EntityResponse" Items="Visible" Dense="_dense" Hover="true" HorizontalScrollbar="true" Elevation="0"
               RowsPerPage="_rowsPerPage" @bind-CurrentPage="_page" Breakpoint="Breakpoint.None" Class="settings-table entities-table"
               aria-label="Entidades" Loading="_loading">
         <HeaderContent>
@@ -41,7 +42,8 @@
         </PagerContent>
     </MudTable>
     <MudSwitch T="bool" @bind-Value="_dense" Label="Tabela densa" Color="Color.Primary" Class="settings-dense" />
-</MudPaper>
+    </MudPaper>
+</div>
 
 @* Always rendered: an inline MudDialog closes through Visible (removing it from the tree leaves it open). *@
 <EntityDialog Form="_form" OnSaved="Saved" OnClosed="() => _form = null" />

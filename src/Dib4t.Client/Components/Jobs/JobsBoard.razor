@@ -9,7 +9,7 @@
    with its countdown and the priority icon, the state (red when deleted), "Ft %" in "Para faturação", and the
    actions: copy path, comments, state menu, priority menu, order/delivered/non-conformity icons. The table scrolls
    inside its own container (§8.4 rule 5). *@
-<MudPaper Elevation="1" Class="jobs">
+<div class="jobs page-stack">
     <SettingsTabs Tabs="TabItems" Counts="Counts" Label="Obras" Active="_tab" ActiveChanged="TabChangedAsync" Context="tabIndex">
         <MudTable @ref="_table" T="JobRow" Items="_rows" Dense="_dense" Hover="true" HorizontalScrollbar="true" Elevation="0" RowsPerPage="_rowsPerPage"
                   @bind-CurrentPage="_page" Breakpoint="Breakpoint.None" Class="settings-table jobs-table" aria-label="Obras" Loading="_loading">
@@ -134,7 +134,7 @@
         </MudTable>
         <MudSwitch T="bool" @bind-Value="_dense" Label="Tabela densa" Color="Color.Primary" Class="settings-dense" />
     </SettingsTabs>
-</MudPaper>
+</div>
 
 <JobStatisticsDialog Form="_statistics" OnSaved="StatisticsSavedAsync" OnRefused="StatisticsRefusedAsync" OnClosed="() => _statistics = null" />
 

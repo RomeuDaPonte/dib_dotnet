@@ -9,7 +9,7 @@
    then; the API refuses the rest anyway). The tab bar wraps instead of scrolling (§8.4). *@
 @if (Session.User?.HasRole(RoleNames.CanSeeDefinicoes) == true)
 {
-    <MudPaper Elevation="1" Class="settings">
+    <div class="settings page-stack">
         <SettingsTabs Tabs="Tabs" Label="Definições" @bind-Active="_active">
             @switch (context)
             {
@@ -22,7 +22,7 @@
                 default: <InfoTab /> break;
             }
         </SettingsTabs>
-    </MudPaper>
+    </div>
 }
 else
 {

@@ -1,7 +1,7 @@
 @* A tab bar that wraps onto more rows instead of scrolling (§8.4 reflow): every tab stays visible and reachable at
    any width, zoom and font size. Legacy look: icon above the label, upper case, primary indicator under the active
    tab. Arrow keys move between tabs (WAI-ARIA tabs pattern). *@
-<div class="settings-tabs" role="tablist" aria-label="@Label">
+<MudPaper Elevation="1" Class="settings-tabs" role="tablist" aria-label="@Label">
     @for (var i = 0; i < Tabs.Count; i++)
     {
         var index = i;
@@ -18,10 +18,11 @@
             }
         </button>
     }
-</div>
-<div role="tabpanel" id="@PanelId(Active)" aria-labelledby="@TabId(Active)" class="settings-panel">
+</MudPaper>
+@* The tab bar and the panel are separate cards, 1rem apart in the parent's .page-stack (like "Novo orçamento"). *@
+<MudPaper Elevation="1" role="tabpanel" id="@PanelId(Active)" aria-labelledby="@TabId(Active)" Class="settings-panel">
     @ChildContent(Active)
-</div>
+</MudPaper>
 
 @code {
     [Parameter, EditorRequired]
