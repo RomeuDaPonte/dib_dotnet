@@ -132,7 +132,7 @@ public sealed class LoggingPipelineTests(LoggingApp app) : IClassFixture<Logging
     {
         var rows = await app.RowsAsync(rows => rows.Any(row => row.Message.StartsWith("Dib4t ", StringComparison.Ordinal)));
 
-        rows.Should().Contain(row => row.Message == "Dib4t 1.0.0 starting (Development)" && row.Category == "App");
+        rows.Should().Contain(row => row.Message == "Dib4t 1.0.1 starting (Development)" && row.Category == "App");
     }
 
     private static string RequestIdOf(HttpResponseMessage response)

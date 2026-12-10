@@ -44,11 +44,11 @@ public sealed class TypeDependencyTests
         ShouldPass(Types.InAssemblies(Solution.Assemblies.Values).ShouldNot().HaveName(name));
 
     [Fact]
-    public void Every_assembly_has_version_1_0_0() =>
+    public void Every_assembly_has_version_1_0_1() =>
         // ADR-0003: set once in Directory.Build.props, shown in Settings → Info, without a "+commit" suffix.
         Solution.Assemblies.Values
             .Select(assembly => assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion)
-            .Should().AllBe("1.0.0");
+            .Should().AllBe("1.0.1");
 
     private static void ShouldPass(ConditionList rule)
     {

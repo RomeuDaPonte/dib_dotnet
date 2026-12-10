@@ -21,6 +21,9 @@
     <PackageVersion Include="System.IO.Hashing" Version="11.0.0" />
     <!-- Transitive pin: PDFsharp 6.2.4 asks for 8.0.1, which has known vulnerabilities (NU1902/NU1903). -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+    <!-- Transitive pin: Microsoft.IdentityModel.Tokens 8.19.2 (JwtBearer) asks for 10.0.2, high severity
+         GHSA-jhxf-6qff-p2jg (NU1903, found 2026-12-10). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup Label="Libraries">

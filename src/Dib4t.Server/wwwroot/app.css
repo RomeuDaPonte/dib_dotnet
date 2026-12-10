@@ -514,6 +514,27 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Settings → Info: the notes of the current version, under the legacy lines. */
+.settings-release-notes {
+  padding: 0.5rem;
+}
+
+.settings-release-notes-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.settings-release-notes ul {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.settings-release-notes li {
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
 /* Very narrow windows (in em: also large text / zoom): the toolbar stacks, button labels and dialog actions wrap. */
 .settings .mud-button-root,
 .settings-dialog .mud-button-root,

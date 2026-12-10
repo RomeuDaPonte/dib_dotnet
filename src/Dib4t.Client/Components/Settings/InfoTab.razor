@@ -1,4 +1,5 @@
-@* Legacy settings/legalInfo.jsx; version 1.0.0 (ADR-0003; legacy shows 0.9.1), from the assembly. *@
+@* Legacy settings/legalInfo.jsx; the version comes from the assembly (ADR-0003; legacy shows 0.9.1).
+   Below it, the notes of the current version: update Notes (date and changes, in Portuguese) with every release. *@
 <div class="settings-info">
     <p class="settings-info-line">Webapp ERP</p>
     <MudDivider />
@@ -7,11 +8,31 @@
     <MudDivider />
     <p class="settings-info-line">Este software foi totalmente desenvolvido pela DIB4T,LDA para uso interno.</p>
     <p class="settings-info-line">2018, DIB4T</p>
+    <MudDivider />
+    <section class="settings-release-notes" aria-labelledby="release-notes-title">
+        <h2 id="release-notes-title" class="settings-release-notes-title">Novidades da versão @Version (@NotesDate)</h2>
+        <ul>
+            @foreach (var note in Notes)
+            {
+                <li>@note</li>
+            }
+        </ul>
+    </section>
 </div>
 
 @code {
-    /// <summary>The app version (ADR-0003: exactly <c>1.0.0</c>, no commit suffix).</summary>
+    /// <summary>The app version (ADR-0003: exactly the <c>Version</c> of Directory.Build.props, no commit suffix).</summary>
     public static string Version { get; } =
         typeof(InfoTab).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
             .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "1.0.0";
+
+    /// <summary>The release date of <see cref="Version"/> (dd/MM/yyyy).</summary>
+    public const string NotesDate = "10/12/2026";
+
+    /// <summary>What changed in <see cref="Version"/>, for the users (Portuguese).</summary>
+    public static IReadOnlyList<string> Notes { get; } =
+    [
+        "A aplicação abre por endereço IP com http:// simples (por exemplo http://192.168.2.10:3010), sem certificado.",
+        "Definições, Entidades e Obras: o topo (separadores ou pesquisa) e a lista aparecem em cartões separados, como em Orçamentos.",
+    ];
 }
