@@ -31,3 +31,4 @@ tools/legacy/.run/
 src/Dib4t.Server/logs/
 src/Dib4t.Server/backups/
 *.tar
+/deploy/deploySteps.txt.txt
