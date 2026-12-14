@@ -4,12 +4,14 @@
 @* Legacy settings/usersTable.jsx + usersTableToolbar.jsx + usersTableHead.jsx: filter, "Add User", table sorted by
    name (sortable name/email), edit per row, pagination 5/10/25 (10), dense switch (on). The table scrolls inside
    its own container instead of widening the page (§8.4 rule 5, legacy minWidth 650). *@
-<div class="settings-toolbar">
+@* Two cards in the cardless tab panel (.page-stack, 1rem apart): the toolbar heads the list, like Entidades. *@
+<MudPaper Elevation="1" Class="settings-toolbar">
     <MudTextField T="string" Value="_filter" ValueChanged="ApplyFilter" Immediate="true" Label="Filtrar" InputId="users-filter"
                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Normal" Class="settings-filter" />
     <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenNew" Class="settings-add">Add User</MudButton>
-</div>
-<MudTable @ref="_table" T="UserListItemResponse" Items="Visible" Dense="_dense" Hover="true" HorizontalScrollbar="true" Elevation="1"
+</MudPaper>
+<MudPaper Elevation="1">
+<MudTable @ref="_table" T="UserListItemResponse" Items="Visible" Dense="_dense" Hover="true" HorizontalScrollbar="true" Elevation="0"
           RowsPerPage="_rowsPerPage" @bind-CurrentPage="_page" Breakpoint="Breakpoint.None" Class="settings-table" aria-label="Utilizadores">
     <HeaderContent>
         <MudTh><MudTableSortLabel T="UserListItemResponse" SortBy="u => u.Name ?? string.Empty" InitialDirection="SortDirection.Ascending">Nome do utilizador</MudTableSortLabel></MudTh>
@@ -37,6 +39,7 @@
     </PagerContent>
 </MudTable>
 <MudSwitch T="bool" @bind-Value="_dense" Label="Tabela densa" Color="Color.Primary" Class="settings-dense" />
+</MudPaper>
 
 @* Always rendered: an inline MudDialog closes through Visible (removing it from the tree leaves it open). *@
 <UserDialog Form="_form" OnSaved="Saved" OnClosed="() => _form = null" />

@@ -19,10 +19,20 @@
         </button>
     }
 </MudPaper>
-@* The tab bar and the panel are separate cards, 1rem apart in the parent's .page-stack (like "Novo orçamento"). *@
-<MudPaper Elevation="1" role="tabpanel" id="@PanelId(Active)" aria-labelledby="@TabId(Active)" Class="settings-panel">
-    @ChildContent(Active)
-</MudPaper>
+@* The tab bar and the panel are separate cards, 1rem apart in the parent's .page-stack (like "Novo orçamento").
+   A tab in CardlessTabs draws its own cards (a toolbar card over a list card), so its panel is a bare stack. *@
+@if (CardlessTabs?.Contains(Active) == true)
+{
+    <div role="tabpanel" id="@PanelId(Active)" aria-labelledby="@TabId(Active)" class="page-stack">
+        @ChildContent(Active)
+    </div>
+}
+else
+{
+    <MudPaper Elevation="1" role="tabpanel" id="@PanelId(Active)" aria-labelledby="@TabId(Active)" Class="settings-panel">
+        @ChildContent(Active)
+    </MudPaper>
+}
 
 @code {
     [Parameter, EditorRequired]
@@ -37,6 +47,10 @@
     /// <summary>A second line under each label (the jobs board's counters); <c>null</c> entries show nothing.</summary>
     [Parameter]
     public IReadOnlyList<string?>? Counts { get; set; }
+
+    /// <summary>Tabs whose content draws its own cards: their panel is not wrapped in a card.</summary>
+    [Parameter]
+    public IReadOnlyCollection<int>? CardlessTabs { get; set; }
 
     [Parameter]
     public int Active { get; set; }

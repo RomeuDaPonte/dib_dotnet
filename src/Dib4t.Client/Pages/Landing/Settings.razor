@@ -10,7 +10,7 @@
 @if (Session.User?.HasRole(RoleNames.CanSeeDefinicoes) == true)
 {
     <div class="settings page-stack">
-        <SettingsTabs Tabs="Tabs" Label="Definições" @bind-Active="_active">
+        <SettingsTabs Tabs="Tabs" Label="Definições" CardlessTabs="CardlessTabs" @bind-Active="_active">
             @switch (context)
             {
                 case 0: <UsersTab /> break;
@@ -40,6 +40,9 @@ else
         ("Registos", Icons.Material.Filled.ReceiptLong),
         ("Info", Icons.Material.Filled.Info),
     ];
+
+    /// <summary>Utilizadores: its filter/"Add User" toolbar is a card of its own over the list card.</summary>
+    private static readonly IReadOnlyCollection<int> CardlessTabs = [0];
 
     private int _active;
 }
