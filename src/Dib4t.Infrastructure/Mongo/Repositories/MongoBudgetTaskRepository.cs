@@ -14,10 +14,41 @@ internal sealed class MongoBudgetTaskRepository(IMongoDatabase database) : IBudg
     private readonly IMongoCollection<BudgetTaskDocument> _tasks = database.Collection<BudgetTaskDocument>();
     private readonly IMongoCollection<BsonDocument> _raw = database.GetCollection<BsonDocument>(MongoCollectionNames.Tasks);
 
-    public async Task<IReadOnlyList<BudgetTask>> ListByBudgetAsync(string budgetId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<BudgetTask>> ListByBudgetAsync(string budgetId, CancellationToken cancellationToken) =>
+        [.. (await ListOrderedAsync(budgetId, cancellationToken)).Select(ToDomain)];
+
+    public async Task PlaceAfterAsync(string budgetId, string taskId, string afterTaskId, CancellationToken cancellationToken)
+    {
+        var ordered = await ListOrderedAsync(budgetId, cancellationToken);
+        var moving = ordered.FindIndex(t => t.Id.ToString() == taskId);
+        var anchor = ordered.FindIndex(t => t.Id.ToString() == afterTaskId);
+        if (moving < 0 || anchor < 0 || moving == anchor + 1)
+        {
+            return;
+        }
+
+        var task = ordered[moving];
+        ordered.RemoveAt(moving);
+        ordered.Insert(ordered.FindIndex(t => t.Id.ToString() == afterTaskId) + 1, task);
+
+        var writes = ordered
+            .Select((t, index) => (Task: t, Index: index))
+            .Where(p => p.Task.Position != p.Index)
+            .Select(p => new UpdateOneModel<BsonDocument>(
+                Builders<BsonDocument>.Filter.Eq("_id", p.Task.Id),
+                Builders<BsonDocument>.Update.Set("position", p.Index)))
+            .ToList();
+        if (writes.Count > 0)
+        {
+            await _raw.BulkWriteAsync(writes, new BulkWriteOptions { IsOrdered = false }, cancellationToken);
+        }
+    }
+
+    /// <summary>The tasks with a position by it, then the others in natural order (OrderBy is stable).</summary>
+    private async Task<List<BudgetTaskDocument>> ListOrderedAsync(string budgetId, CancellationToken cancellationToken)
     {
         var documents = await _tasks.Find(Builders<BudgetTaskDocument>.Filter.Eq(t => t.BudgetId, ObjectId.Parse(budgetId))).ToListAsync(cancellationToken);
-        return [.. documents.Select(ToDomain)];
+        return [.. documents.OrderBy(t => t.Position is null).ThenBy(t => t.Position ?? 0)];
     }
 
     public async Task<BudgetTask> InsertDefaultAsync(string budgetId, double unitPrice, CancellationToken cancellationToken)

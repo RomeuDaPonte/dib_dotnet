@@ -33,9 +33,14 @@ public sealed partial class BudgetTasksService(
 
     /// <summary>
     /// <c>POST /createDefaultTask/:budgetId</c>: id cast (500) → budget (400) → job (400 <see cref="BudgetMessages.HasJob"/>)
-    /// → prices (500 when missing) → an automation task at the automation price, quantity 1.
+    /// → prices (500 when missing) → an automation task at the automation price, quantity 1. Not in legacy: with
+    /// <c>afterTaskId</c> (the line whose "Adicionar" was pressed), the new task goes right below it.
     /// </summary>
-    public async Task<Result<BudgetTask>> CreateDefaultAsync(string budgetId, CancellationToken cancellationToken)
+    public async Task<Result<BudgetTask>> CreateDefaultAsync(string budgetId, CancellationToken cancellationToken) =>
+        await CreateDefaultAsync(budgetId, null, cancellationToken);
+
+    /// <inheritdoc cref="CreateDefaultAsync(string, CancellationToken)"/>
+    public async Task<Result<BudgetTask>> CreateDefaultAsync(string budgetId, string? afterTaskId, CancellationToken cancellationToken)
     {
         var found = await FindBudgetAsync(budgetId, cancellationToken);
         if (!found.IsSuccess)
@@ -56,6 +61,11 @@ public sealed partial class BudgetTasksService(
         }
 
         var task = await tasks.InsertDefaultAsync(budget.Id, automation, cancellationToken);
+        if (!string.IsNullOrEmpty(afterTaskId))
+        {
+            await tasks.PlaceAfterAsync(budget.Id, task.Id, afterTaskId, cancellationToken);
+        }
+
         LogCreated(task.Id, budget.Id, budget.BudgetNumber, task.TaskType);
         return task;
     }

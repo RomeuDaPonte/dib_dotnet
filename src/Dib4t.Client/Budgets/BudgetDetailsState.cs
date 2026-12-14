@@ -305,7 +305,10 @@ public sealed class BudgetDetailsState(
         }) : Task.CompletedTask;
     }
 
-    /// <summary>"Adicionar": a default task for the row's budget, then the new total.</summary>
+    /// <summary>
+    /// "Adicionar": a default task for the row's budget, right below <paramref name="row"/> (at the end without one,
+    /// or when the row is the last), then the new total.
+    /// </summary>
     public Task AddTaskAsync(BudgetTaskRow? row)
     {
         if (Refused())
@@ -315,14 +318,17 @@ public sealed class BudgetDetailsState(
 
         return WriteAsync(async () =>
         {
-            var created = await tasks.CreateDefaultAsync(row?.BudgetId ?? Budget!.Id);
+            var index = row is null ? -1 : _tasks.IndexOf(row);
+            var below = index >= 0 && index < _tasks.Count - 1;
+            var budgetId = row?.BudgetId ?? Budget!.Id;
+            var created = below ? await tasks.CreateDefaultAfterAsync(budgetId, row!.Id) : await tasks.CreateDefaultAsync(budgetId);
             if (!created.IsSuccess)
             {
                 ShowError(created);
                 return;
             }
 
-            _tasks.Add(new BudgetTaskRow(created.Value!));
+            _tasks.Insert(below ? index + 1 : _tasks.Count, new BudgetTaskRow(created.Value!));
             await PatchTotalFromTasksAsync();
         });
     }

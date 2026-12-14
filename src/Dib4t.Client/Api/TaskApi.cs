@@ -14,6 +14,9 @@ public interface ITaskApi
     /// <summary><c>POST /api/task/createDefaultTask/:budgetId</c>: an automation task at the automation price.</summary>
     Task<ApiResult<BudgetTaskResponse>> CreateDefaultAsync(string budgetId);
 
+    /// <summary><c>POST /api/task/createDefaultTask/:budgetId?after=:taskId</c>: the same, placed right below that task.</summary>
+    Task<ApiResult<BudgetTaskResponse>> CreateDefaultAfterAsync(string budgetId, string afterTaskId);
+
     /// <summary><c>PUT /api/task/:taskId/:budgetId</c>.</summary>
     Task<ApiResult<BudgetTaskResponse>> UpdateAsync(string taskId, string budgetId, UpdateTaskRequest task);
 
@@ -34,6 +37,10 @@ public sealed class TaskApi(HttpClient http) : ITaskApi
 
     public Task<ApiResult<BudgetTaskResponse>> CreateDefaultAsync(string budgetId) =>
         ApiCalls.SendAsync<BudgetTaskResponse>(http, HttpMethod.Post, Root + "/createDefaultTask/" + Uri.EscapeDataString(budgetId), new { });
+
+    public Task<ApiResult<BudgetTaskResponse>> CreateDefaultAfterAsync(string budgetId, string afterTaskId) =>
+        ApiCalls.SendAsync<BudgetTaskResponse>(http, HttpMethod.Post,
+            Root + "/createDefaultTask/" + Uri.EscapeDataString(budgetId) + "?after=" + Uri.EscapeDataString(afterTaskId), new { });
 
     public Task<ApiResult<BudgetTaskResponse>> UpdateAsync(string taskId, string budgetId, UpdateTaskRequest task) =>
         ApiCalls.SendAsync<BudgetTaskResponse>(http, HttpMethod.Put, $"{Root}/{Uri.EscapeDataString(taskId)}/{Uri.EscapeDataString(budgetId)}", task);

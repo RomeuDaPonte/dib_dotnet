@@ -97,8 +97,18 @@ public interface IBudgetRepository
 /// <summary>The <c>tasks</c> of a budget (legacy <c>repositories/taskRepository.js</c>).</summary>
 public interface IBudgetTaskRepository
 {
-    /// <summary>Legacy <c>findByBudgetId</c>: <c>find({ budgetId })</c> in natural order.</summary>
+    /// <summary>
+    /// Legacy <c>findByBudgetId</c>: <c>find({ budgetId })</c>, the tasks with a <c>position</c> first, in that
+    /// order, then the others in natural order (all of them, while no task was ever added below another).
+    /// </summary>
     Task<IReadOnlyList<BudgetTask>> ListByBudgetAsync(string budgetId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Not in legacy: puts <paramref name="taskId"/> right after <paramref name="afterTaskId"/> in the budget's
+    /// order, saving a <c>position</c> on every task of the budget whose place changed. Nothing is written when it is
+    /// already there or either task is not in the budget.
+    /// </summary>
+    Task PlaceAfterAsync(string budgetId, string taskId, string afterTaskId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Legacy <c>createDefaultTask</c> + <c>save</c>: <c>{ _id, budgetId, taskType: "automation", description: "",

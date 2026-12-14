@@ -97,6 +97,33 @@ public sealed class BudgetRepositoryTests(MongoFixture mongo) : IClassFixture<Mo
     }
 
     [Fact]
+    public async Task A_task_placed_after_another_keeps_its_place_and_appending_writes_no_position()
+    {
+        var database = Database();
+        var tasks = new MongoBudgetTaskRepository(database);
+        var budgetId = ObjectId.GenerateNewId().ToString();
+        var a = await tasks.InsertDefaultAsync(budgetId, 1, Cancellation);
+        var b = await tasks.InsertDefaultAsync(budgetId, 2, Cancellation);
+        var c = await tasks.InsertDefaultAsync(budgetId, 3, Cancellation);
+
+        await tasks.PlaceAfterAsync(budgetId, c.Id, b.Id, Cancellation); // already there: nothing written
+        (await Raw(database, MongoCollectionNames.Tasks).CountDocumentsAsync(new BsonDocument("position", new BsonDocument("$exists", true)), cancellationToken: Cancellation))
+            .Should().Be(0);
+
+        await tasks.PlaceAfterAsync(budgetId, c.Id, a.Id, Cancellation);
+        (await tasks.ListByBudgetAsync(budgetId, Cancellation)).Select(t => t.Id).Should().Equal(a.Id, c.Id, b.Id);
+
+        // A later task without a position (as the legacy app adds one) comes last; then one placed after the first.
+        var d = await tasks.InsertDefaultAsync(budgetId, 4, Cancellation);
+        var e = await tasks.InsertDefaultAsync(budgetId, 5, Cancellation);
+        await tasks.PlaceAfterAsync(budgetId, e.Id, a.Id, Cancellation);
+        (await tasks.ListByBudgetAsync(budgetId, Cancellation)).Select(t => t.Id).Should().Equal(a.Id, e.Id, c.Id, b.Id, d.Id);
+
+        await tasks.DeleteAsync(e.Id, Cancellation);
+        (await tasks.ListByBudgetAsync(budgetId, Cancellation)).Select(t => t.Id).Should().Equal(a.Id, c.Id, b.Id, d.Id);
+    }
+
+    [Fact]
     public async Task Edits_write_what_the_legacy_save_writes()
     {
         var database = Database();

@@ -17,10 +17,10 @@ namespace Dib4t.Server.Controllers;
 public sealed class TaskController(BudgetTasksService tasks) : LegacyControllerBase
 {
     [HttpPost("createDefaultTask/{budgetId}")]
-    public async Task<IActionResult> CreateDefault(string budgetId, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateDefault(string budgetId, [FromQuery] string? after, CancellationToken cancellationToken)
     {
         var (_, error) = await ReadJsonBodyAsync(); // read like express.json(): a malformed body is still its 400
-        return error ?? Answer(await tasks.CreateDefaultAsync(budgetId, cancellationToken), ToResponse);
+        return error ?? Answer(await tasks.CreateDefaultAsync(budgetId, after, cancellationToken), ToResponse);
     }
 
     [HttpGet("getBudgetTasks/{budgetId}")]

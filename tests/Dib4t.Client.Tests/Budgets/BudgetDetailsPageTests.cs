@@ -219,16 +219,18 @@ public sealed class BudgetDetailsPageTests : IAsyncDisposable
     [Fact]
     public async Task Add_and_remove_save_the_new_total_and_the_last_task_cannot_be_removed()
     {
-        _tasks.CreateDefaultAsync(BudgetId).Returns(ApiResult.Success(Task("t3", "automation", 32.5, 1, string.Empty)));
+        _tasks.CreateDefaultAfterAsync(BudgetId, "t1").Returns(ApiResult.Success(Task("t3", "automation", 32.5, 1, string.Empty)));
         _tasks.DeleteAsync("t1", BudgetId).Returns(ApiResult.Success(Task("t1", "development", 30, 20)));
         _tasks.DeleteAsync("t2", BudgetId).Returns(ApiResult.Success(Task("t2", "machining", 38.5, 15)));
         var page = await RenderAsync();
 
         await page.FindAll("button[aria-label='Adicionar']")[0].ClickAsync(new MouseEventArgs());
         page.WaitForAssertion(() => page.FindAll(".budget-task").Should().HaveCount(3));
+        page.FindAll(".budget-task select").Select(s => s.Id).Should().Equal(["task-t1-type", "task-t3-type", "task-t2-type"],
+            "the new task goes right below the line whose Adicionar was pressed");
         await page.FindAll("button[aria-label='Apagar']")[0].ClickAsync(new MouseEventArgs());
         page.WaitForAssertion(() => page.FindAll(".budget-task").Should().HaveCount(2));
-        await page.FindAll("button[aria-label='Apagar']")[0].ClickAsync(new MouseEventArgs());
+        await page.FindAll("button[aria-label='Apagar']")[1].ClickAsync(new MouseEventArgs()); // t2 (t3 is above it)
 
         page.WaitForAssertion(() => page.FindAll(".budget-task").Should().HaveCount(1));
         page.FindAll("button[aria-label='Apagar']").Should().BeEmpty();
@@ -284,6 +286,18 @@ public sealed class BudgetDetailsPageTests : IAsyncDisposable
 
         page.WaitForAssertion(() => page.FindAll(".budget-task").Should().HaveCount(1));
         await _tasks.Received(1).CreateDefaultAsync(BudgetId);
+    }
+
+    [Fact]
+    public async Task Adicionar_on_the_last_line_appends_as_legacy()
+    {
+        _tasks.CreateDefaultAsync(BudgetId).Returns(ApiResult.Success(Task("t3", "automation", 32.5, 1, string.Empty)));
+        var page = await RenderAsync();
+
+        await page.FindAll("button[aria-label='Adicionar']")[1].ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() => page.FindAll(".budget-task select").Select(s => s.Id).Should().Equal(["task-t1-type", "task-t2-type", "task-t3-type"]));
+        await _tasks.DidNotReceiveWithAnyArgs().CreateDefaultAfterAsync(default!, default!);
     }
 
     [Fact]
