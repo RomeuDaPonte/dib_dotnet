@@ -12,7 +12,7 @@ namespace Dib4t.Client.Tests.Layout;
 public sealed class LandingLayoutTests
 {
     [Fact]
-    public async Task The_menu_has_links_with_the_legacy_icons_in_the_legacy_order()
+    public async Task The_menu_has_links_with_their_icons_in_order()
     {
         await using var context = new ClientTestContext(ClientTestContext.Token("Ana", "canSeeDefinicoes", "canSeeDashboard", "canSeeObras"));
 
@@ -28,7 +28,7 @@ public sealed class LandingLayoutTests
     }
 
     [Fact]
-    public void Every_menu_item_has_its_legacy_icon()
+    public void Every_menu_item_has_its_icon()
     {
         MenuItems.All.Select(item => (item.Label, item.Icon)).Should().Equal(
             ("Dashboard", Icons.Material.Filled.ShowChart),

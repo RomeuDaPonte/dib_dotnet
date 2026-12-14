@@ -203,7 +203,7 @@ public sealed class JobsBoardTests : IAsyncDisposable
     }
 
     [Fact]
-    public void The_board_rules_follow_the_legacy_components()
+    public void The_board_rules_are_the_expected_ones()
     {
         JobBoard.InitialTab(JobStates.Machining).Should().Be(4);
         JobBoard.InitialTab(null).Should().Be(0);

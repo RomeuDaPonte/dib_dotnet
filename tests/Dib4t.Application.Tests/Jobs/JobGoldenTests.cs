@@ -31,7 +31,7 @@ public sealed class JobGoldenTests
 
     [Theory]
     [MemberData(nameof(CreateCases))]
-    public void Bodies_are_validated_and_cast_like_the_legacy_code(int index)
+    public void Bodies_are_validated_and_cast_as_the_golden_file_expects(int index)
     {
         var item = Golden.GetProperty("create")[index];
         var body = item.GetProperty("body").GetString()!.Replace("{{budget}}", Golden.GetProperty("ids").GetProperty("{{budget}}").GetString(), StringComparison.Ordinal);
@@ -79,7 +79,7 @@ public sealed class JobGoldenTests
 
     [Theory]
     [MemberData(nameof(LabelCases))]
-    public void Label_payloads_are_the_legacy_ones_in_the_companys_zone(int index)
+    public void Label_payloads_are_the_expected_ones_in_the_companys_zone(int index)
     {
         var item = Golden.GetProperty("labels")[index];
         var zone = TimeZoneInfo.FindSystemTimeZoneById(item.GetProperty("timeZone").GetString()!);
@@ -103,7 +103,7 @@ public sealed class JobGoldenTests
     }
 
     [Fact]
-    public void Budgeted_hours_are_the_legacy_sums_per_type()
+    public void Budgeted_hours_are_the_sums_per_type()
     {
         var tasks = Golden.GetProperty("tasks").EnumerateArray().Select(t => new BudgetTask(
             t.GetProperty("_id").GetProperty("$oid").GetString()!, t.GetProperty("budgetId").GetProperty("$oid").GetString(), t.GetProperty("taskType").GetString(),

@@ -75,7 +75,7 @@ public abstract partial class JobGoldenReplay
 
         var path = Path(item.GetProperty("path").GetString()!);
         var body = item.GetProperty("body").ValueKind == JsonValueKind.Null ? null : Bind(item.GetProperty("body").GetString()!);
-        var answer = await LegacyHttp.SendAsync(_client, new HttpMethod(item.GetProperty("method").GetString()!), path, body, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_client, new HttpMethod(item.GetProperty("method").GetString()!), path, body, null, Cancellation);
 
         var because = $"#{index} {item.GetProperty("method").GetString()} {item.GetProperty("path").GetString()} {body}";
         AnswerShouldMatch(expected, answer, because);

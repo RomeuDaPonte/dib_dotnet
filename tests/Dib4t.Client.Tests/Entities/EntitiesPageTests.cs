@@ -42,7 +42,7 @@ public sealed class EntitiesPageTests : IAsyncDisposable
     public async ValueTask DisposeAsync() => await _context.DisposeAsync();
 
     [Fact]
-    public async Task Entities_are_sorted_ordinally_filtered_like_legacy_and_paged_by_25()
+    public async Task Entities_are_sorted_ordinally_filtered_and_paged_by_25()
     {
         var table = Render<EntitiesTable>();
 
@@ -65,7 +65,7 @@ public sealed class EntitiesPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Editing_sends_the_legacy_body_without_the_values_the_entity_lacks_and_updates_the_row()
+    public async Task Editing_sends_the_body_without_the_values_the_entity_lacks_and_updates_the_row()
     {
         _entities.UpdateAsync("5f1e9a2b3c4d5e6f70819503", Arg.Any<EntityRequest>()).Returns(ApiResult.Success(
             Entity("5f1e9a2b3c4d5e6f70819503", "Metalúrgica Sul", "Lisboa", "Fornecedor")));
@@ -107,7 +107,7 @@ public sealed class EntitiesPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task A_created_entity_joins_the_whole_list_and_the_success_text_is_the_legacy_one()
+    public async Task A_created_entity_joins_the_whole_list_and_the_success_text_is_the_expected_one()
     {
         _entities.CreateAsync(Arg.Any<EntityRequest>()).Returns(ApiResult.Success(Entity("5f1e9a2b3c4d5e6f70819509", "Nova Lda.", "Braga", "Cliente")));
         var table = Render<EntitiesTable>();

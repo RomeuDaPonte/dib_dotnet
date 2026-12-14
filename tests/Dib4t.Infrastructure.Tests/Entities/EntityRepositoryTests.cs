@@ -29,7 +29,7 @@ public sealed class EntityRepositoryTests(MongoFixture mongo) : IClassFixture<Mo
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Edits_write_what_the_legacy_save_writes_and_answer_the_saved_entity()
+    public async Task Edits_write_the_expected_changes_and_answer_the_saved_entity()
     {
         var database = Database();
         var entities = database.GetCollection<BsonDocument>(MongoCollectionNames.Entities);
@@ -65,7 +65,7 @@ public sealed class EntityRepositoryTests(MongoFixture mongo) : IClassFixture<Mo
     }
 
     [Fact]
-    public async Task Inserts_store_the_legacy_documents()
+    public async Task Inserts_store_the_expected_documents()
     {
         var database = Database();
         var repository = new MongoEntityRepository(database);
@@ -93,7 +93,7 @@ public sealed class EntityRepositoryTests(MongoFixture mongo) : IClassFixture<Mo
     }
 
     [Fact]
-    public async Task Search_patterns_match_and_fail_on_mongodb_like_the_legacy_ones()
+    public async Task Search_patterns_match_and_fail_on_mongodb_as_expected()
     {
         var database = Database();
         var entities = database.GetCollection<BsonDocument>(MongoCollectionNames.Entities);

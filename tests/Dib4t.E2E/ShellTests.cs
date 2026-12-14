@@ -91,7 +91,7 @@ public sealed class ShellTests(E2EHarness harness) : E2ETest(harness)
     }
 
     [Fact]
-    public async Task A_server_error_shows_the_legacy_notification_and_keeps_the_session()
+    public async Task A_server_error_shows_the_error_notification_and_keeps_the_session()
     {
         var session = await OpenAsync();
         await SignInAsync(session.Page);

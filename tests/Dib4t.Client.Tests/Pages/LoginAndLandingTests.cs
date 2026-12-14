@@ -16,7 +16,7 @@ namespace Dib4t.Client.Tests.Pages;
 public sealed class LoginAndLandingTests
 {
     [Fact]
-    public async Task Login_page_shows_the_legacy_form_without_the_remember_checkbox()
+    public async Task Login_page_shows_the_form_without_the_remember_checkbox()
     {
         await using var context = new ClientTestContext();
 
@@ -127,7 +127,7 @@ public sealed class LoginAndLandingTests
     }
 
     [Fact]
-    public async Task Adjudicacoes_opens_the_legacy_placeholder_page()
+    public async Task Adjudicacoes_opens_the_placeholder_page()
     {
         await using var context = new ClientTestContext(ClientTestContext.Token("Ana"));
 

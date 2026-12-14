@@ -33,7 +33,7 @@ public sealed class JobCostCalculationsTests
 
     [Theory]
     [MemberData(nameof(Scenarios))]
-    public void Each_scenario_prints_what_the_legacy_page_prints(int index)
+    public void Each_scenario_prints_the_expected_text(int index)
     {
         var scenario = Golden.GetProperty("scenarios")[index];
         var name = scenario.GetProperty("name").GetString();
@@ -91,7 +91,7 @@ public sealed class JobCostCalculationsTests
     }
 
     [Fact]
-    public void A_job_without_statistics_counts_zero_hours_where_the_legacy_page_crashes()
+    public void A_job_without_statistics_counts_zero_hours()
     {
         var crashed = Golden.GetProperty("scenarios").EnumerateArray().Where(s => s.GetProperty("page").TryGetProperty("crash", out _)).ToList();
         crashed.Should().ContainSingle();

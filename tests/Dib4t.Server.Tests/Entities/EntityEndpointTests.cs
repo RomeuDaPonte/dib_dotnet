@@ -35,8 +35,8 @@ public sealed class EntityEndpointTests(AppWithMongo app) : IClassFixture<AppWit
     [MemberData(nameof(Routes))]
     public async Task Entity_routes_are_open_to_every_signed_in_user(string method, string path)
     {
-        var limited = await LegacyHttp.SendAsync(_limited, new HttpMethod(method), path, "{}", null, Cancellation);
-        var anonymous = await LegacyHttp.SendAsync(_anonymous, new HttpMethod(method), path, "{}", null, Cancellation);
+        var limited = await ContractHttp.SendAsync(_limited, new HttpMethod(method), path, "{}", null, Cancellation);
+        var anonymous = await ContractHttp.SendAsync(_anonymous, new HttpMethod(method), path, "{}", null, Cancellation);
 
         limited.Status.Should().NotBe(401, "the limited user has no canSeeEntidades: legacy checks no role here");
         (anonymous.Status, anonymous.Text).Should().Be((401, "Access denied. No token provided."));
@@ -52,11 +52,11 @@ public sealed class EntityEndpointTests(AppWithMongo app) : IClassFixture<AppWit
             new BsonDocument { { "_id", ObjectId.GenerateNewId() }, { "name", "Aços" }, { "location", "Porto" }, { "paymentCondition", "30 dias" }, { "type", "Cliente" }, { "__v", 0 } },
         ], cancellationToken: Cancellation);
 
-        var all = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/entity/GETALL", null, null, Cancellation);
-        var clients = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/entity/getAllClients", null, null, Cancellation);
-        var types = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/entity/getentitytypes", null, null, Cancellation);
-        var one = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/entity/" + AnyId.ToUpperInvariant(), null, null, Cancellation);
-        var getSearch = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/entity/search", null, null, Cancellation);
+        var all = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/entity/GETALL", null, null, Cancellation);
+        var clients = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/entity/getAllClients", null, null, Cancellation);
+        var types = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/entity/getentitytypes", null, null, Cancellation);
+        var one = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/entity/" + AnyId.ToUpperInvariant(), null, null, Cancellation);
+        var getSearch = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/entity/search", null, null, Cancellation);
 
         all.Text.Should().MatchRegex("""^\[\{"_id":"[0-9a-f]{24}","name":"Aços","location":"Porto","paymentCondition":"30 dias","type":"Cliente","__v":0\},\{"_id":"0123456789abcdef01234567","name":"Fornecedor Só",""");
         clients.Text.Should().NotContain("Fornecedor Só");
@@ -68,7 +68,7 @@ public sealed class EntityEndpointTests(AppWithMongo app) : IClassFixture<AppWit
     [Fact]
     public async Task A_change_is_logged_with_its_request_and_user()
     {
-        var answer = await LegacyHttp.SendAsync(_limited, HttpMethod.Post, "/api/entity",
+        var answer = await ContractHttp.SendAsync(_limited, HttpMethod.Post, "/api/entity",
             """{"name":"Registada no Log","fiscalNumber":"","address":"","zipCode":"","location":"","paymentCondition":"30 dias","type":"Cliente"}""",
             null, Cancellation);
 

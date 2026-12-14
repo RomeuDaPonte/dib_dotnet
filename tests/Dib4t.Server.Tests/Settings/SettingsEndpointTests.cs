@@ -48,8 +48,8 @@ public sealed class SettingsEndpointTests(AppWithMongo app) : IClassFixture<AppW
     [MemberData(nameof(SettingsRoutes))]
     public async Task Settings_routes_need_canSeeDefinicoes_before_anything_else(string method, string path)
     {
-        var limited = await LegacyHttp.SendAsync(_limited, new HttpMethod(method), path, "{}", null, Cancellation);
-        var anonymous = await LegacyHttp.SendAsync(_anonymous, new HttpMethod(method), path, "{}", null, Cancellation);
+        var limited = await ContractHttp.SendAsync(_limited, new HttpMethod(method), path, "{}", null, Cancellation);
+        var anonymous = await ContractHttp.SendAsync(_anonymous, new HttpMethod(method), path, "{}", null, Cancellation);
 
         (limited.Status, limited.Text).Should().Be((401, "Não tem permissão para concluir esta acção."));
         (anonymous.Status, anonymous.Text).Should().Be((401, "Access denied. No token provided."));
@@ -59,8 +59,8 @@ public sealed class SettingsEndpointTests(AppWithMongo app) : IClassFixture<AppW
     [MemberData(nameof(SignedInRoutes))]
     public async Task Prices_and_payment_methods_are_open_to_every_signed_in_user(string method, string path)
     {
-        var limited = await LegacyHttp.SendAsync(_limited, new HttpMethod(method), path, "{}", null, Cancellation);
-        var anonymous = await LegacyHttp.SendAsync(_anonymous, new HttpMethod(method), path, "{}", null, Cancellation);
+        var limited = await ContractHttp.SendAsync(_limited, new HttpMethod(method), path, "{}", null, Cancellation);
+        var anonymous = await ContractHttp.SendAsync(_anonymous, new HttpMethod(method), path, "{}", null, Cancellation);
 
         limited.Status.Should().NotBe(401);
         (anonymous.Status, anonymous.Text).Should().Be((401, "Access denied. No token provided."));
@@ -74,7 +74,7 @@ public sealed class SettingsEndpointTests(AppWithMongo app) : IClassFixture<AppW
         await carla.SaveAsync(app.Database, Cancellation);
         var firstBefore = (await users.Find(FilterDefinition<BsonDocument>.Empty).FirstAsync(Cancellation))["_id"];
 
-        var answer = await LegacyHttp.SendAsync(_admin, HttpMethod.Delete, "/api/account/" + carla.Id, null, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_admin, HttpMethod.Delete, "/api/account/" + carla.Id, null, null, Cancellation);
 
         (answer.Status, answer.Text).Should().Be((200,
             $$"""{"_id":"{{carla.Id}}","name":"Carla Sem Área","email":"carla.semarea@dib4t.local","roles":["canSeeDashboard"]}"""));
@@ -88,14 +88,14 @@ public sealed class SettingsEndpointTests(AppWithMongo app) : IClassFixture<AppW
     {
         var dora = new TestUser(ObjectId.GenerateNewId(), "Dora Leituras", "dora.leituras@dib4t.local", ["canSeeLeituras"]);
         using var client = app.CreateClient(dora);
-        (await LegacyHttp.SendAsync(client, HttpMethod.Get, "/api/account/roles", null, null, Cancellation)).Status.Should().Be(401);
+        (await ContractHttp.SendAsync(client, HttpMethod.Get, "/api/account/roles", null, null, Cancellation)).Status.Should().Be(401);
         // TestUserHandler re-saves the user before each request: give the role in the document it saves.
         using var promoted = app.CreateClient(dora with { Roles = ["canSeeLeituras", "canSeeDefinicoes"] });
 
-        var edit = await LegacyHttp.SendAsync(_admin, HttpMethod.Put, "/api/account/" + dora.Id,
+        var edit = await ContractHttp.SendAsync(_admin, HttpMethod.Put, "/api/account/" + dora.Id,
             """{"name":"Dora Leituras","email":"dora.leituras@dib4t.local","roles":["canSeeLeituras","canSeeDefinicoes"],"fieldOfCompetencies":"Desenvolvimento","password":""}""",
             null, Cancellation);
-        var after = await LegacyHttp.SendAsync(promoted, HttpMethod.Get, "/api/account/roles", null, null, Cancellation);
+        var after = await ContractHttp.SendAsync(promoted, HttpMethod.Get, "/api/account/roles", null, null, Cancellation);
 
         edit.Status.Should().Be(200);
         after.Status.Should().Be(200, "no wait for the session cache");
@@ -104,11 +104,11 @@ public sealed class SettingsEndpointTests(AppWithMongo app) : IClassFixture<AppW
     [Fact]
     public async Task Answers_write_numbers_and_text_like_express()
     {
-        var update = await LegacyHttp.SendAsync(_admin, HttpMethod.Post, "/api/prices",
+        var update = await ContractHttp.SendAsync(_admin, HttpMethod.Post, "/api/prices",
             """{"automation":"1e-7","consultancy":0.000001,"development":32.5,"machining":10,"assembly":-0,"margin":35}""", null, Cancellation);
 
-        var prices = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/prices", null, null, Cancellation);
-        var method = await LegacyHttp.SendAsync(_admin, HttpMethod.Post, "/api/entity/addPaymentMethod", """{"name":"Transferência a 30 dias"}""", null, Cancellation);
+        var prices = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/prices", null, null, Cancellation);
+        var method = await ContractHttp.SendAsync(_admin, HttpMethod.Post, "/api/entity/addPaymentMethod", """{"name":"Transferência a 30 dias"}""", null, Cancellation);
 
         update.Status.Should().Be(200, update.Text);
         prices.Text.Should().Be("""{"automation":1e-7,"consultancy":0.000001,"development":32.5,"machining":10,"assembly":0,"margin":35}""");
@@ -116,15 +116,15 @@ public sealed class SettingsEndpointTests(AppWithMongo app) : IClassFixture<AppW
     }
 
     [Fact]
-    public async Task Without_a_prices_document_get_answers_an_empty_object_and_post_fails_like_legacy()
+    public async Task Without_a_prices_document_get_answers_an_empty_object_and_post_fails()
     {
         var pricesCollection = app.Database.GetCollection<BsonDocument>("prices");
         var saved = await pricesCollection.Find(FilterDefinition<BsonDocument>.Empty).ToListAsync(Cancellation);
         await pricesCollection.DeleteManyAsync(FilterDefinition<BsonDocument>.Empty, Cancellation);
         try
         {
-            var get = await LegacyHttp.SendAsync(_admin, HttpMethod.Get, "/api/prices", null, null, Cancellation);
-            var post = await LegacyHttp.SendAsync(_admin, HttpMethod.Post, "/api/prices",
+            var get = await ContractHttp.SendAsync(_admin, HttpMethod.Get, "/api/prices", null, null, Cancellation);
+            var post = await ContractHttp.SendAsync(_admin, HttpMethod.Post, "/api/prices",
                 """{"automation":1,"consultancy":1,"development":1,"machining":1,"assembly":1,"margin":10}""", null, Cancellation);
 
             (get.Status, get.Text).Should().Be((200, "{}"));
@@ -144,7 +144,7 @@ public sealed class SettingsEndpointTests(AppWithMongo app) : IClassFixture<AppW
     {
         var body = """{"name":"Eva Registos","email":"eva.registos@dib4t.local","password":"eva-secret-1","roles":["canSeeObras",null]}""";
 
-        var created = await LegacyHttp.SendAsync(_admin, HttpMethod.Post, "/api/account/create", body, null, Cancellation);
+        var created = await ContractHttp.SendAsync(_admin, HttpMethod.Post, "/api/account/create", body, null, Cancellation);
 
         created.Status.Should().Be(200);
         var id = JsonElement.Parse(created.Text).GetProperty("_id").GetString();

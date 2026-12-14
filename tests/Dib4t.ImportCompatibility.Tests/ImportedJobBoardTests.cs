@@ -21,7 +21,7 @@ public sealed class ImportedJobBoardTests(AppWithMongo app) : IClassFixture<AppW
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task The_board_reads_every_imported_job_in_the_legacy_order_and_changes_nothing()
+    public async Task The_board_reads_every_imported_job_in_order_and_changes_nothing()
     {
         var seed = DibbakFile.Read(Fixtures.ProductionBackup).ToSnapshot();
         using var client = app.CreateClient(TestUser.Admin);

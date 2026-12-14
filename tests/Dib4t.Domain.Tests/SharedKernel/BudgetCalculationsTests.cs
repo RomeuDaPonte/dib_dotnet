@@ -91,7 +91,7 @@ public sealed class BudgetCalculationsTests
     [InlineData("3*100", "30", "360", "300", "390", "390.00", "20.00", "yellow")]
     [InlineData("0.1*0.2;0.7*3", "33.3", "3", "2.1199999999999997", "2.1199999999999997", "2.83", "41.32", "lightGreen")]
     [InlineData("2*19.99", "", "40", "39.98", "39.98", "39.98", "NaN", "yellow")]
-    public void Live_amounts_follow_the_legacy_formulas(
+    public void Live_amounts_follow_the_formulas(
         string tasks, string margin, string total, string tasksTotal, string totalFromTasks, string withMargin, string effective, string color)
     {
         var lines = tasks.Split(';').Select(t => t.Split('*')).Select(p => (JsNumber.FromText(p[0]), JsNumber.FromText(p[1])));
@@ -116,7 +116,7 @@ public sealed class BudgetCalculationsTests
     [InlineData("19.99", "red")]
     [InlineData("NaN", "yellow")]
     [InlineData("-Infinity", "red")]
-    public void The_margin_color_has_the_legacy_bounds(string margin, string color) =>
+    public void The_margin_color_has_the_expected_bounds(string margin, string color) =>
         BudgetCalculations.MarginColor(margin).Should().Be(color);
 
     [Fact]

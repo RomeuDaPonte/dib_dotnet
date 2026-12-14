@@ -27,7 +27,7 @@ namespace Dib4t.Server.Tests.Characterization;
 /// legacy follows the stored order (a field added later, e.g. <c>description</c>, comes last), the new app always
 /// answers in a new budget's order (a known difference, PLAN.md §10 Phase 3; the characterization README's rule).
 /// </remarks>
-public sealed partial class LegacyRunReplayTests(AppWithMongo app) : IClassFixture<AppWithMongo>
+public sealed partial class RecordedRunReplayTests(AppWithMongo app) : IClassFixture<AppWithMongo>
 {
     private static readonly JsonWriterSettings Canonical = new() { OutputMode = JsonOutputMode.CanonicalExtendedJson };
 
@@ -83,7 +83,7 @@ public sealed partial class LegacyRunReplayTests(AppWithMongo app) : IClassFixtu
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task The_recorded_legacy_run_replays_with_the_same_answers_and_documents()
+    public async Task The_recorded_run_replays_with_the_expected_answers_and_documents()
     {
         await BindSeedAsync();
         var replayed = new List<string>();
@@ -121,7 +121,7 @@ public sealed partial class LegacyRunReplayTests(AppWithMongo app) : IClassFixtu
         var request = step.GetProperty("request");
         var body = request.GetProperty("body");
         var before = await IdsAsync(step.GetProperty("db"));
-        var answer = await LegacyHttp.SendAsync(_client, new HttpMethod(request.GetProperty("method").GetString()!),
+        var answer = await ContractHttp.SendAsync(_client, new HttpMethod(request.GetProperty("method").GetString()!),
             Resolve(request.GetProperty("path").GetString()!), body.ValueKind == JsonValueKind.Null ? null : Resolve(body.GetRawText()),
             await TokenAsync(request.GetProperty("auth").GetString()!), Cancellation);
 
@@ -141,7 +141,7 @@ public sealed partial class LegacyRunReplayTests(AppWithMongo app) : IClassFixtu
             var claims = JsonElement.Parse(Encoding.UTF8.GetString(System.Buffers.Text.Base64Url.DecodeFromChars(answer.Text.Split('.')[1])));
             foreach (var claim in payload.EnumerateObject().Where(c => c.Name != "iat"))
             {
-                LegacyHttp.Normalize(claims.GetProperty(claim.Name)).Should().Be(LegacyHttp.Normalize(Resolve(claim.Value.GetRawText())), $"{id} {claim.Name}");
+                ContractHttp.Normalize(claims.GetProperty(claim.Name)).Should().Be(ContractHttp.Normalize(Resolve(claim.Value.GetRawText())), $"{id} {claim.Name}");
             }
         }
         else if (expected.TryGetProperty("body", out var file))
@@ -395,7 +395,7 @@ public sealed partial class LegacyRunReplayTests(AppWithMongo app) : IClassFixtu
         if (!_tokens.TryGetValue(auth, out var token))
         {
             var email = auth == "admin" ? "ana.admin@dib4t.local" : "bruno.limitado@dib4t.local";
-            var login = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/account/login",
+            var login = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/account/login",
                 JsonSerializer.Serialize(new { email, password = "char-test-1" }), null, Cancellation);
             login.Status.Should().Be(200, $"login of {email}");
             _tokens[auth] = token = login.Text;

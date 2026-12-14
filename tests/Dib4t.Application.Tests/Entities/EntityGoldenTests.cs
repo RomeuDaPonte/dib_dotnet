@@ -25,7 +25,7 @@ public sealed class EntityGoldenTests
 
     [Theory]
     [MemberData(nameof(CreateCases))]
-    public void Create_validates_casts_and_stores_like_the_legacy_code(int index)
+    public void Create_validates_casts_and_stores_as_the_golden_file_expects(int index)
     {
         var item = Golden.GetProperty("createEntity")[index];
         var body = item.GetProperty("body").GetString()!;
@@ -58,7 +58,7 @@ public sealed class EntityGoldenTests
 
     [Theory]
     [MemberData(nameof(EditCases))]
-    public void Edit_validates_and_refuses_like_the_legacy_code(int index)
+    public void Edit_validates_and_refuses_as_the_golden_file_expects(int index)
     {
         var item = Golden.GetProperty("editEntity")[index];
         var body = item.GetProperty("body").GetString()!;
@@ -76,7 +76,7 @@ public sealed class EntityGoldenTests
 
     [Theory]
     [MemberData(nameof(SearchCases))]
-    public void Search_builds_the_legacy_patterns(int index)
+    public void Search_builds_the_expected_patterns(int index)
     {
         var item = Golden.GetProperty("search")[index];
         var body = item.GetProperty("body").GetString()!;
@@ -112,7 +112,7 @@ public sealed class EntityGoldenTests
     }
 
     [Fact]
-    public void Types_are_the_legacy_getAllEntityTypes() =>
+    public void Types_are_the_expected_entity_types() =>
         EntitiesService.Types.Should().Equal(Golden.GetProperty("entityTypes").EnumerateArray()
             .Select(t => (t.GetProperty("_id").GetInt32(), t.GetProperty("name").GetString()!)));
 

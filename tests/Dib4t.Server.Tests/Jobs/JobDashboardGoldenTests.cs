@@ -26,7 +26,7 @@ public sealed class JobDashboardGoldenTests(AppWithGoldenClock app)
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task Each_legacy_case_gives_the_same_answer_and_documents(int index) =>
+    public Task Each_golden_case_gives_the_expected_answer_and_documents(int index) =>
         ReplayAsync(index, FallbackYears.Contains(Year(DashboardGolden.GetProperty("cases")[index])) ? InvalidDate : null);
 
     [Fact]

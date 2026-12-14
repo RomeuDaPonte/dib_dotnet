@@ -27,7 +27,7 @@ public sealed class BudgetPdfNewAppTests
 
     [Theory]
     [MemberData(nameof(Unchanged))]
-    public void A_budget_without_long_texts_looks_exactly_like_the_legacy_PDF(string sample)
+    public void A_budget_without_long_texts_looks_exactly_like_the_reference_PDF(string sample)
     {
         var actual = PdfPixels.Render(Generate(sample));
         var expected = PdfPixels.Render(File.ReadAllBytes(Fixtures.PdfSample(sample + ".pdf")));
@@ -146,7 +146,7 @@ public sealed class BudgetPdfNewAppTests
     }
 
     [Fact]
-    public void Texts_that_fit_are_drawn_exactly_where_legacy_draws_them()
+    public void Texts_that_fit_are_drawn_exactly_where_the_reference_layout_draws_them()
     {
         foreach (var sample in UnchangedSamples)
         {

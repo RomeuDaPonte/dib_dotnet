@@ -32,7 +32,7 @@ public sealed class BudgetRepositoryTests(MongoFixture mongo) : IClassFixture<Mo
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Inserts_of_create_clone_and_new_revision_store_the_legacy_documents()
+    public async Task Inserts_of_create_clone_and_new_revision_store_the_expected_documents()
     {
         var database = Database();
         var repository = new MongoBudgetRepository(database);
@@ -56,7 +56,7 @@ public sealed class BudgetRepositoryTests(MongoFixture mongo) : IClassFixture<Mo
     }
 
     [Fact]
-    public async Task The_default_task_and_the_task_copies_are_the_legacy_documents()
+    public async Task The_default_task_and_the_task_copies_are_the_expected_documents()
     {
         var database = Database();
         var tasks = new MongoBudgetTaskRepository(database);
@@ -124,7 +124,7 @@ public sealed class BudgetRepositoryTests(MongoFixture mongo) : IClassFixture<Mo
     }
 
     [Fact]
-    public async Task Edits_write_what_the_legacy_save_writes()
+    public async Task Edits_write_the_expected_changes()
     {
         var database = Database();
         var budgets = Raw(database, MongoCollectionNames.Budgets);
@@ -157,7 +157,7 @@ public sealed class BudgetRepositoryTests(MongoFixture mongo) : IClassFixture<Mo
     }
 
     [Fact]
-    public async Task Search_patterns_match_and_fail_on_mongodb_like_the_legacy_ones()
+    public async Task Search_patterns_match_and_fail_on_mongodb_as_expected()
     {
         var database = Database();
         await SeedAsync(database);
@@ -191,7 +191,7 @@ public sealed class BudgetRepositoryTests(MongoFixture mongo) : IClassFixture<Mo
     }
 
     [Fact]
-    public async Task Lists_counts_revisions_and_authors_read_like_the_legacy_queries()
+    public async Task Lists_counts_revisions_and_authors_read_as_expected()
     {
         var database = Database();
         await SeedAsync(database);

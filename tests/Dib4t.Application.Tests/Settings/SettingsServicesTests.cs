@@ -16,7 +16,7 @@ public sealed class SettingsServicesTests
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Prices_update_without_a_prices_document_is_the_legacy_500()
+    public async Task Prices_update_without_a_prices_document_is_a_500()
     {
         var repository = Substitute.For<IPricesRepository>();
         var service = new PricesService(repository, new RecordingLogger<PricesService>());
@@ -32,7 +32,7 @@ public sealed class SettingsServicesTests
     }
 
     [Fact]
-    public async Task Payment_methods_check_the_name_and_the_id_like_legacy()
+    public async Task Payment_methods_check_the_name_and_the_id()
     {
         var repository = Substitute.For<IPaymentMethodRepository>();
         repository.ExistsAsync("Cheque", Arg.Any<CancellationToken>()).Returns(true);
@@ -87,7 +87,7 @@ public sealed class SettingsServicesTests
     }
 
     [Fact]
-    public async Task Seeding_creates_the_legacy_defaults_only_when_missing()
+    public async Task Seeding_creates_the_defaults_only_when_missing()
     {
         var prices = Substitute.For<IPricesRepository>();
         var users = Substitute.For<IUserRepository>();

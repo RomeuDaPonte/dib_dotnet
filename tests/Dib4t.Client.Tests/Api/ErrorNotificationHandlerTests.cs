@@ -13,7 +13,7 @@ public sealed class ErrorNotificationHandlerTests
     [InlineData(HttpStatusCode.BadGateway)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.NotModified)]
-    public async Task An_answer_that_is_neither_a_success_nor_4xx_shows_the_legacy_notification(HttpStatusCode status)
+    public async Task An_answer_that_is_neither_a_success_nor_4xx_shows_the_error_notification(HttpStatusCode status)
     {
         var (client, snackbar) = Client(_ => new HttpResponseMessage(status) { Content = new StringContent("Something failed.") });
 
@@ -60,7 +60,7 @@ public sealed class ErrorNotificationHandlerTests
     [InlineData(400, false)]
     [InlineData(499, false)]
     [InlineData(500, true)]
-    public void IsUnexpected_matches_the_legacy_espectedError_rule(int? status, bool unexpected) =>
+    public void IsUnexpected_matches_the_espectedError_rule(int? status, bool unexpected) =>
         ErrorNotificationHandler.IsUnexpected(status).Should().Be(unexpected);
 
     [Fact]

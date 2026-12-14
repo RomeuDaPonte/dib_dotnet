@@ -38,17 +38,17 @@ public sealed class BudgetDetailsEndpointTests(AppWithMongo app) : IClassFixture
     [MemberData(nameof(Routes))]
     public async Task Details_routes_are_open_to_every_signed_in_user(string method, string path)
     {
-        var limited = await LegacyHttp.SendAsync(_limited, new HttpMethod(method), path, "{}", null, Cancellation);
-        var anonymous = await LegacyHttp.SendAsync(_anonymous, new HttpMethod(method), path, "{}", null, Cancellation);
+        var limited = await ContractHttp.SendAsync(_limited, new HttpMethod(method), path, "{}", null, Cancellation);
+        var anonymous = await ContractHttp.SendAsync(_anonymous, new HttpMethod(method), path, "{}", null, Cancellation);
 
         limited.Status.Should().NotBe(401, "the limited user has no canSeeOrcamentos: legacy checks no role here");
         (anonymous.Status, anonymous.Text).Should().Be((401, "Access denied. No token provided."));
     }
 
     [Fact]
-    public async Task Task_types_are_the_legacy_list_in_any_case()
+    public async Task Task_types_are_the_expected_list_in_any_case()
     {
-        var answer = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/task/gettasktypes", null, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/task/gettasktypes", null, null, Cancellation);
 
         (answer.Status, answer.Text).Should().Be((200, """["automation","consultancy","development","machining","assembly","others","components"]"""),
             "the legacy UI calls /task/gettasktypes");
@@ -59,9 +59,9 @@ public sealed class BudgetDetailsEndpointTests(AppWithMongo app) : IClassFixture
     {
         var (budgetId, taskId) = await SeedAsync();
 
-        var edit = await LegacyHttp.SendAsync(_limited, HttpMethod.Put, $"/api/task/{taskId}/{budgetId}",
+        var edit = await ContractHttp.SendAsync(_limited, HttpMethod.Put, $"/api/task/{taskId}/{budgetId}",
             """{"taskType":"development","description":"Logged","quantity":"2","unitPrice":30}""", null, Cancellation);
-        var patch = await LegacyHttp.SendAsync(_limited, HttpMethod.Put, "/api/budget/patchProperty/" + budgetId,
+        var patch = await ContractHttp.SendAsync(_limited, HttpMethod.Put, "/api/budget/patchProperty/" + budgetId,
             """{"propertyName":"total","value":"78"}""", null, Cancellation);
 
         (edit.Status, patch.Status).Should().Be((200, 200));

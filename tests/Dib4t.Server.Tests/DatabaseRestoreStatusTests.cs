@@ -78,7 +78,7 @@ public sealed class DatabaseRestoreStatusTests(AppWithMongo app) : IClassFixture
     }
 
     [Fact]
-    public async Task A_rejected_file_is_in_the_status_with_the_legacy_message_and_no_backup_is_made()
+    public async Task A_rejected_file_is_in_the_status_with_the_expected_message_and_no_backup_is_made()
     {
         await using var host = app.Factory.WithWebHostBuilder(_ => { });
         using var client = Client(host);

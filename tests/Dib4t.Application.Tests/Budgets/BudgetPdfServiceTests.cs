@@ -75,7 +75,7 @@ public sealed class BudgetPdfServiceTests
     }
 
     [Fact]
-    public async Task A_budget_with_a_job_or_already_downloaded_still_gets_its_PDF_as_legacy()
+    public async Task A_budget_with_a_job_or_already_downloaded_still_gets_its_PDF()
     {
         _budgets.FindByIdAsync(BudgetId, Arg.Any<CancellationToken>()).Returns(Stored() with { HasGenerateJob = true, WasPdfDownloaded = true });
 
@@ -110,7 +110,7 @@ public sealed class BudgetPdfServiceTests
 
     [Theory]
     [MemberData(nameof(Failures))]
-    public async Task What_legacy_fails_on_is_a_500_and_nothing_is_saved(string failure, string reason)
+    public async Task Unusable_data_is_a_500_and_nothing_is_saved(string failure, string reason)
     {
         var id = failure is "not-an-id" or "5f1e9a2b3c4d5e6f708100ff" ? failure : BudgetId;
         switch (failure)

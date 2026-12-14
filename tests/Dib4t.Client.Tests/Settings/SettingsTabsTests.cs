@@ -46,7 +46,7 @@ public sealed class SettingsTabsTests : IAsyncDisposable
     public async ValueTask DisposeAsync() => await _context.DisposeAsync();
 
     [Fact]
-    public async Task Users_are_listed_and_filtered_like_the_legacy_table()
+    public async Task Users_are_listed_and_filtered()
     {
         var tab = Render<UsersTab>();
 
@@ -59,7 +59,7 @@ public sealed class SettingsTabsTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Editing_a_user_sends_the_legacy_body_and_updates_the_row()
+    public async Task Editing_a_user_sends_the_expected_body_and_updates_the_row()
     {
         _users.UpdateAsync(BrunoId, Arg.Any<UserRequest>()).Returns(ApiResult.Success(
             new UserResponse(BrunoId, "Bruno Silva", "bruno.limitado@dib4t.local", ["canSeeOrcamentos", "canSeeObras", null, null, null, null, "canSeeLeituras"])));
@@ -103,7 +103,7 @@ public sealed class SettingsTabsTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Prices_show_in_the_legacy_units_and_are_sent_as_typed()
+    public async Task Prices_show_in_their_units_and_are_sent_as_typed()
     {
         _prices.UpdateAsync(Arg.Any<PricesRequest>()).Returns(ApiResult.Success(new PricesResponse(32.5, 10, 10, 10, 10, 35)));
         var tab = Render<PricesTab>();
@@ -165,7 +165,7 @@ public sealed class SettingsTabsTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Printers_are_listed_edited_and_saved_with_the_legacy_texts()
+    public async Task Printers_are_listed_edited_and_saved_with_the_expected_texts()
     {
         _printers.UpdateAsync("5f1e9a2b3c4d5e6f70819401", Arg.Any<PrinterSettingsRequest>())
             .Returns(ApiResult.Success(new PrinterSettingsResponse("5f1e9a2b3c4d5e6f70819401", "127.0.0.11", 9101, "producao", 0)));
@@ -207,7 +207,7 @@ public sealed class SettingsTabsTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task The_tab_bar_shows_the_legacy_tabs_with_Base_de_Dados_plus_Registos_and_switches_by_click_and_arrow_keys()
+    public async Task The_tab_bar_shows_the_tabs_with_Base_de_Dados_plus_Registos_and_switches_by_click_and_arrow_keys()
     {
         _context.StorageModule.Setup<string?>("getToken").SetResult(ClientTestContext.Token("Ana", "canSeeDefinicoes"));
         await _context.Session.GetAuthenticationStateAsync();

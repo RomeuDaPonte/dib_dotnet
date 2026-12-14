@@ -21,7 +21,7 @@ public sealed class LegacyEmailTests
 
     [Theory]
     [MemberData(nameof(GoldenEmails))]
-    public void Gives_the_legacy_answer(string email, bool valid) =>
+    public void Gives_the_expected_answer(string email, bool valid) =>
         LegacyEmail.IsValid(email).Should().Be(valid, "isemail says {0} for {1}", valid, Escape(email));
 
     /// <summary>Not in the golden file (its JSON reader refuses lone surrogates); answers taken from Node 16 + Joi 14.</summary>

@@ -127,7 +127,7 @@ public sealed class DibbakReaderTests
         await ShouldRejectAsync(new DibbakTestWriter().Magic().HeaderFrame(header).ToFile(), BackupMessages.NotAValidBackup);
 
     [Fact]
-    public async Task Header_json_null_fails_like_the_legacy_TypeError()
+    public async Task Header_json_null_fails_with_a_TypeError()
     {
         // Legacy: `null.format` throws a TypeError → 500 "Erro ao restaurar o backup." (before anything is dropped).
         var file = new DibbakTestWriter().Magic().HeaderFrame("null").ToFile();
@@ -276,7 +276,7 @@ public sealed class DibbakReaderTests
         await ShouldRejectAsync(new DibbakTestWriter().Magic().HeaderFrame().Json(DibbakTestWriter.End, end).ToFile(), BackupMessages.Incomplete);
 
     [Fact]
-    public async Task Falsy_end_frame_can_be_followed_by_more_frames_like_legacy()
+    public async Task Falsy_end_frame_can_be_followed_by_more_frames()
     {
         var file = new DibbakTestWriter().Magic().HeaderFrame().Json(DibbakTestWriter.End, "null").CollectionFrame("a").EndFrame(1, 0).ToFile();
 
@@ -314,7 +314,7 @@ public sealed class DibbakReaderTests
     // Collection frames → MongoDB commands
 
     [Fact]
-    public async Task Collection_options_and_indexes_become_the_legacy_commands()
+    public async Task Collection_options_and_indexes_become_the_expected_commands()
     {
         var file = new DibbakTestWriter().Magic().HeaderFrame()
             .CollectionFrame(

@@ -27,7 +27,7 @@ public sealed class DashboardPageTests : IAsyncDisposable
     public ValueTask DisposeAsync() => _context.DisposeAsync();
 
     [Fact]
-    public async Task The_pie_has_the_legacy_slices_order_and_colors_for_the_local_year()
+    public async Task The_pie_has_the_expected_slices_order_and_colors_for_the_local_year()
     {
         var page = await RenderAsync("canSeeDashboard");
 

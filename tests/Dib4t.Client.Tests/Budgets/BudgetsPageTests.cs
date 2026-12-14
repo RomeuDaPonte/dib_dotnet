@@ -74,7 +74,7 @@ public sealed class BudgetsPageTests : IAsyncDisposable
     public async ValueTask DisposeAsync() => await _context.DisposeAsync();
 
     [Fact]
-    public async Task Rows_show_the_legacy_columns_icons_and_dates_in_server_order()
+    public async Task Rows_show_the_columns_icons_and_dates_in_server_order()
     {
         var table = await RenderTableAsync();
 
@@ -178,7 +178,7 @@ public sealed class BudgetsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task A_new_budget_is_checked_like_the_legacy_yup_schema_and_joins_the_top_of_the_list()
+    public async Task A_new_budget_is_checked_like_the_yup_schema_and_joins_the_top_of_the_list()
     {
         _budgets.CreateAsync(Arg.Any<NewBudgetRequest>()).Returns(ApiResult.Success(new BudgetSaveResult(Saved("b4", "26-0004", 0, Metal), null)));
         var table = await RenderTableAsync();
@@ -251,7 +251,7 @@ public sealed class BudgetsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Obter_pdf_saves_the_legacy_file_name_and_the_row_shows_the_PDF_as_downloaded()
+    public async Task Obter_pdf_saves_the_expected_file_name_and_the_row_shows_the_PDF_as_downloaded()
     {
         _budgets.ListAsync().Returns(ApiResult.Success<IReadOnlyList<BudgetListItemResponse>>(
             [Row("b3", "26-0003", "Metalúrgica do Ave", revision: 2, complete: true), Row("b1", "26-0001", "Metalúrgica do Ave", complete: true)]));
@@ -284,7 +284,7 @@ public sealed class BudgetsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task The_copy_path_is_the_legacy_one()
+    public async Task The_copy_path_is_the_expected_one()
     {
         var table = await RenderTableAsync();
 
@@ -297,7 +297,7 @@ public sealed class BudgetsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public void Copy_paths_menus_and_rows_follow_the_legacy_rules()
+    public void Copy_paths_menus_and_rows_follow_the_rules()
     {
         var row = Row("b", "25-0100", "C", hasJob: true) with { Date = new DateTime(2025, 12, 31, 23, 30, 0, DateTimeKind.Utc) };
         BudgetList.CopyPath(row with { HasGenerateJob = false }, Lisbon).Should().Be("\\\\DIB4T\\Orçamentos\\2025\\C\\25-0100 - Descritivo 25-0100");
@@ -352,7 +352,7 @@ public sealed class BudgetsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Criar_obra_opens_the_legacy_dialog_with_the_total_and_the_due_date_and_checks_it_like_yup()
+    public async Task Criar_obra_opens_the_dialog_with_the_total_and_the_due_date_and_checks_it_like_yup()
     {
         var table = await RenderTableAsync();
 
@@ -430,7 +430,7 @@ public sealed class BudgetsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public void The_job_form_follows_the_legacy_dialog()
+    public void The_job_form_follows_the_dialog_rules()
     {
         var lisbon = Lisbon;
         var noTotal = JobForm.For("b", null, 0, new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero), lisbon);

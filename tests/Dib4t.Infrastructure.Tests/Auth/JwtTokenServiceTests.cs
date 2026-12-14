@@ -17,7 +17,7 @@ public sealed class JwtTokenServiceTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public void Token_equals_the_legacy_library_output(int index)
+    public void Token_equals_the_expected_output(int index)
     {
         var item = Golden.GetProperty("cases")[index];
         var payload = item.GetProperty("payload");

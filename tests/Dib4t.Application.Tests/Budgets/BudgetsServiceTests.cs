@@ -97,7 +97,7 @@ public sealed class BudgetsServiceTests
     }
 
     [Fact]
-    public async Task A_client_without_a_payment_condition_is_refused_like_the_legacy_save()
+    public async Task A_client_without_a_payment_condition_is_refused()
     {
         _entities.FindByIdAsync(ClientId, Arg.Any<CancellationToken>()).Returns(Client with { PaymentCondition = "" });
 
@@ -257,7 +257,7 @@ public sealed class BudgetsServiceTests
     }
 
     [Fact]
-    public async Task A_missing_folder_is_the_legacy_500_and_the_budget_keeps_its_default_task_d6()
+    public async Task A_missing_folder_is_a_500_and_the_budget_keeps_its_default_task_d6()
     {
         _nas.CreateBudgetFolderAsync(Arg.Any<BudgetFolder>(), Arg.Any<CancellationToken>()).Returns(NasResult.FolderMissing);
         var missing = await Service.CreateAsync(Body(UserId, ClientId), Cancellation);

@@ -49,7 +49,7 @@ public sealed class SettingsFormsTests
     }
 
     [Fact]
-    public void The_request_has_one_role_slot_per_checkbox_like_the_legacy_dialog()
+    public void The_request_has_one_role_slot_per_checkbox()
     {
         var form = UserForm.Edit(new UserListItemResponse(["canSeeObras", null, "canSeeLeituras", "canSeeHistorico"], "Montagem", "id", "Bruno", "bruno@dib4t.local"));
         form.Roles.Add("canSeeAdjudicacoes");

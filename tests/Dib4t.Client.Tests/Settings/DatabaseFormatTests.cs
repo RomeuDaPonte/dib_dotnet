@@ -26,7 +26,7 @@ public sealed class DatabaseFormatTests
     [InlineData(12_680_000d, "12.1 MB")]
     [InlineData(1_073_741_824d, "1.00 GB")]
     [InlineData(2_199_023_255_552_000d, "2000.0 TB")]
-    public void Bytes_is_the_legacy_formatBytes(double? bytes, string text) => DatabaseFormat.Bytes(bytes).Should().Be(text);
+    public void Bytes_is_formatBytes(double? bytes, string text) => DatabaseFormat.Bytes(bytes).Should().Be(text);
 
     [Theory]
     [InlineData(null, "—")]
@@ -45,7 +45,7 @@ public sealed class DatabaseFormatTests
     public void Number_is_toLocaleString_pt_PT(double? number, string text) => DatabaseFormat.Number(number).Should().Be(text);
 
     [Fact]
-    public void The_backup_file_name_is_the_local_time_as_legacy_moment_writes_it() =>
+    public void The_backup_file_name_is_the_local_time_as_moment_writes_it() =>
         DatabaseFormat.BackupFileName(new DateTimeOffset(2026, 3, 29, 1, 2, 3, 456, TimeSpan.FromHours(1)))
             .Should().Be("dib4t-backup-2026-03-29_01-02-03.dibbak");
 

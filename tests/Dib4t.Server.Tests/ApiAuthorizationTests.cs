@@ -128,8 +128,8 @@ public sealed class ApiAuthorizationTests(AppWithMongo app) : IClassFixture<AppW
     {
         var (method, path) = Request(endpoint);
 
-        var none = await LegacyHttp.SendAsync(_anonymous, method, path, "{}", null, Cancellation);
-        var invalid = await LegacyHttp.SendAsync(_anonymous, method, path, "{}", "not-a-jwt", Cancellation);
+        var none = await ContractHttp.SendAsync(_anonymous, method, path, "{}", null, Cancellation);
+        var invalid = await ContractHttp.SendAsync(_anonymous, method, path, "{}", "not-a-jwt", Cancellation);
 
         (none.Status, none.Text).Should().Be((401, AuthTexts.NoToken));
         (invalid.Status, invalid.Text).Should().Be((400, AuthTexts.InvalidToken));
@@ -142,7 +142,7 @@ public sealed class ApiAuthorizationTests(AppWithMongo app) : IClassFixture<AppW
         var (method, path) = Request(endpoint);
         using var limited = app.CreateClient(TestUser.Limited);
 
-        var answer = await LegacyHttp.SendAsync(limited, method, path, "{}", null, Cancellation);
+        var answer = await ContractHttp.SendAsync(limited, method, path, "{}", null, Cancellation);
 
         (answer.Status, answer.Text).Should().Be((401, AuthTexts.NoPermission));
     }

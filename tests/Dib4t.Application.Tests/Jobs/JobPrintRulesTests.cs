@@ -68,7 +68,7 @@ public sealed class JobPrintRulesTests
 
     [Theory]
     [MemberData(nameof(JoiCases))]
-    public void Joi_refuses_with_the_legacy_text(int index)
+    public void Joi_refuses_with_the_expected_text(int index)
     {
         var item = Golden.GetProperty("cases")[index];
         var id = item.GetProperty("path").GetString()!.Split('/')[^1];
@@ -114,7 +114,7 @@ public sealed class JobPrintRulesTests
     }
 
     [Fact]
-    public async Task The_checks_come_in_the_legacy_order()
+    public async Task The_checks_come_in_the_expected_order()
     {
         var none = await Print("""{"maquinacao":false,"producao":false}""", "5f1e9a2b3c4d5e6f708100ff");
         var missing = await Print("""{"maquinacao":true,"producao":true}""", "5f1e9a2b3c4d5e6f708100ff");
@@ -141,7 +141,7 @@ public sealed class JobPrintRulesTests
     }
 
     [Fact]
-    public async Task A_template_without_printers_is_the_legacy_400_after_the_labels_before_it()
+    public async Task A_template_without_printers_is_a_400_after_the_labels_before_it()
     {
         _printers.ListByTemplateAsync("maquinacao", Arg.Any<CancellationToken>()).Returns([]);
 
@@ -156,7 +156,7 @@ public sealed class JobPrintRulesTests
     [InlineData("null-start")]
     [InlineData("client-gone")]
     [InlineData("no-client")]
-    public async Task What_legacy_throws_on_before_the_first_label_is_the_500_with_nothing_sent(string shape)
+    public async Task A_failure_before_the_first_label_is_a_500_with_nothing_sent(string shape)
     {
         switch (shape)
         {

@@ -82,7 +82,7 @@ public sealed class MongoDatabaseBackupServiceTests(MongoFixture mongo) : IClass
     }
 
     [Fact]
-    public async Task Restore_keeps_views_and_system_collections_like_legacy()
+    public async Task Restore_keeps_views_and_system_collections()
     {
         var database = mongo.NewDatabase();
         await database.CreateCollectionAsync("budgets", cancellationToken: Cancellation);

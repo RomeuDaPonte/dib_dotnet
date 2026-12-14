@@ -42,7 +42,7 @@ public sealed class JobBoardRulesTests
 
     [Theory]
     [MemberData(nameof(JoiCases))]
-    public void Joi_refuses_with_the_legacy_text(int index)
+    public void Joi_refuses_with_the_expected_text(int index)
     {
         var item = Golden.GetProperty("cases")[index];
         var outcome = item.TryGetProperty("fixed", out var fixedOutcome) ? fixedOutcome : item;
@@ -106,7 +106,7 @@ public sealed class JobBoardRulesTests
     }
 
     [Fact]
-    public void A_new_dates_document_gets_the_end_dates_in_the_legacy_order()
+    public void A_new_dates_document_gets_the_end_dates_in_the_expected_order()
     {
         var changes = Changes(Job(JobStates.Machining, Stored<double>.Of(0)));
         changes.SetStatistics(JsonElement.Parse("""{"commentType":[],"materials":"300","numberOfHoursUsed":"14","budgetedHours":15,"deviation":1,"invoicedPercent":30}"""), "Ana");

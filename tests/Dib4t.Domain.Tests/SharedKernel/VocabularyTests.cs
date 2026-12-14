@@ -25,7 +25,7 @@ public sealed class VocabularyTests
 
     [Theory]
     [MemberData(nameof(Lists))]
-    public void Values_are_the_legacy_strings_in_the_legacy_order(string name, IReadOnlyList<string> actual, string[] legacy)
+    public void Values_are_the_stored_strings_in_order(string name, IReadOnlyList<string> actual, string[] legacy)
     {
         actual.Should().Equal(legacy, name);
         actual.Should().OnlyHaveUniqueItems().And.AllSatisfy(value => value.IsNormalized(NormalizationForm.FormC).Should().BeTrue());

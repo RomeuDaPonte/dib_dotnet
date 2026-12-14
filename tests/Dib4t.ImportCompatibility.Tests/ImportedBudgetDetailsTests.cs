@@ -26,7 +26,7 @@ public sealed class ImportedBudgetDetailsTests(AppWithMongo app) : IClassFixture
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Imported_budgets_open_and_save_unchanged_in_the_details_page_like_legacy()
+    public async Task Imported_budgets_open_and_save_unchanged_in_the_details_page()
     {
         var seed = DibbakFile.Read(Fixtures.ProductionBackup).ToSnapshot();
         var stored = seed.Collections["budgets"];

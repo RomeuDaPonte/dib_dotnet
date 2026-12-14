@@ -13,3 +13,5 @@ and never replaces these files.
 
 Inputs that come from the legacy app and stay so (the new app must keep reading them) are in `../legacy`: the
 anonymized production backup and the data-shape inventory.
+
+Tests renamed when the comparison stopped (old name → new name): `tests/RENAMED-TESTS.md`.

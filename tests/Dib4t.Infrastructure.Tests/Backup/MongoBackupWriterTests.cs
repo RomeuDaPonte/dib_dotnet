@@ -13,7 +13,7 @@ public sealed class MongoBackupWriterTests(MongoFixture mongo) : IClassFixture<M
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Collections_come_in_the_legacy_localeCompare_order_without_views_and_system_collections()
+    public async Task Collections_come_in_localeCompare_order_without_views_and_system_collections()
     {
         var database = mongo.NewDatabase();
         // The order Node 16 gives for ["users","Users","_tmp","a-b","a_b","ab","a1","A2","b","é","e","f","Z","10","9","system2"].sort(localeCompare).
@@ -35,7 +35,7 @@ public sealed class MongoBackupWriterTests(MongoFixture mongo) : IClassFixture<M
     }
 
     [Fact]
-    public async Task Documents_are_the_raw_bytes_in_natural_order_and_the_frames_are_the_legacy_ones()
+    public async Task Documents_are_the_raw_bytes_in_natural_order_and_the_frames_are_the_dibbak_ones()
     {
         var database = mongo.NewDatabase();
         var documents = Enumerable.Range(0, 2_500).Select(i => new BsonDocument { { "_id", 2_500 - i }, { "n", i * 1.5 }, { "i", i } }).ToArray();

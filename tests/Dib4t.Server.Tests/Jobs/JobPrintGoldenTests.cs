@@ -31,7 +31,7 @@ public sealed class JobPrintGoldenTests(AppWithPrinters app)
 
     [Theory]
     [MemberData(nameof(ProductionCases))]
-    public async Task Each_legacy_case_gives_the_same_answer_and_label_bytes(int index)
+    public async Task Each_golden_case_gives_the_expected_answer_and_label_bytes(int index)
     {
         var item = PrintGolden.GetProperty("cases")[index];
         await SetPrintersAsync(_app, item.GetProperty("printers").GetString()!, _printer.Port);
@@ -182,7 +182,7 @@ public sealed class JobPrintDevelopmentGoldenTests(AppWithGoldenClock app)
 
     [Theory]
     [MemberData(nameof(DevelopmentCases))]
-    public async Task Outside_production_the_route_is_the_legacy_400_and_prints_nothing(int index)
+    public async Task Outside_production_the_route_is_a_400_and_prints_nothing(int index)
     {
         await JobPrintGoldenTests.SetPrintersAsync(_app, "both", _printer.Port);
 

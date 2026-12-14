@@ -38,8 +38,8 @@ public sealed class BudgetEndpointTests(AppWithMongo app) : IClassFixture<AppWit
     [MemberData(nameof(Routes))]
     public async Task Budget_routes_are_open_to_every_signed_in_user(string method, string path)
     {
-        var limited = await LegacyHttp.SendAsync(_limited, new HttpMethod(method), path, "{}", null, Cancellation);
-        var anonymous = await LegacyHttp.SendAsync(_anonymous, new HttpMethod(method), path, "{}", null, Cancellation);
+        var limited = await ContractHttp.SendAsync(_limited, new HttpMethod(method), path, "{}", null, Cancellation);
+        var anonymous = await ContractHttp.SendAsync(_anonymous, new HttpMethod(method), path, "{}", null, Cancellation);
 
         limited.Status.Should().NotBe(401, "the limited user has no canSeeOrcamentos: legacy checks no role here");
         (anonymous.Status, anonymous.Text).Should().Be((401, "Access denied. No token provided."));
@@ -50,12 +50,12 @@ public sealed class BudgetEndpointTests(AppWithMongo app) : IClassFixture<AppWit
     {
         var (client, _) = await SeedAsync();
 
-        var created = await LegacyHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget",
+        var created = await ContractHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget",
             Body(client, TestUser.Limited.Id, "Prensa"), null, Cancellation);
         var id = JsonElement.Parse(created.Text).GetProperty("_id").GetString()!;
-        var one = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/GETBYID/" + id, null, null, Cancellation);
-        var list = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/", null, null, Cancellation);
-        var revisions = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/revisions/" + JsonElement.Parse(created.Text).GetProperty("budgetNumber").GetString(), null, null, Cancellation);
+        var one = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/GETBYID/" + id, null, null, Cancellation);
+        var list = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/", null, null, Cancellation);
+        var revisions = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/revisions/" + JsonElement.Parse(created.Text).GetProperty("budgetNumber").GetString(), null, null, Cancellation);
 
         created.Status.Should().Be(200);
         created.ContentType.Should().Be("application/json; charset=utf-8");
@@ -72,16 +72,16 @@ public sealed class BudgetEndpointTests(AppWithMongo app) : IClassFixture<AppWit
     }
 
     [Fact]
-    public async Task Legacy_texts_statuses_and_the_decided_fixes()
+    public async Task Texts_statuses_and_the_decided_fixes()
     {
         var (client, supplier) = await SeedAsync();
 
-        var supplierAnswer = await LegacyHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget", Body(supplier, TestUser.Limited.Id, "X"), null, Cancellation);
-        var slash = await LegacyHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget", Body(client, TestUser.Limited.Id, "Suporte 30/40"), null, Cancellation);
-        var badId = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/getById/abc", null, null, Cancellation);
-        var missing = await LegacyHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget/newrevision/" + AnyId, null, null, Cancellation);
-        var malformed = await LegacyHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget", "{", null, Cancellation);
-        var noMadeBy = await LegacyHttp.SendAsync(_limited, HttpMethod.Put, "/api/budget/" + AnyId, """{"descriptive":"x","personInCharge":"y"}""", null, Cancellation);
+        var supplierAnswer = await ContractHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget", Body(supplier, TestUser.Limited.Id, "X"), null, Cancellation);
+        var slash = await ContractHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget", Body(client, TestUser.Limited.Id, "Suporte 30/40"), null, Cancellation);
+        var badId = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/getById/abc", null, null, Cancellation);
+        var missing = await ContractHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget/newrevision/" + AnyId, null, null, Cancellation);
+        var malformed = await ContractHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget", "{", null, Cancellation);
+        var noMadeBy = await ContractHttp.SendAsync(_limited, HttpMethod.Put, "/api/budget/" + AnyId, """{"descriptive":"x","personInCharge":"y"}""", null, Cancellation);
 
         (supplierAnswer.Status, supplierAnswer.ContentType, supplierAnswer.Text).Should().Be((200, "text/html; charset=utf-8", "Entidade registada como fornecedor!"));
         (slash.Status, slash.Text).Should().Be((400, "O descritivo não pode conter o carácter \"/\"."), "D21");
@@ -102,9 +102,9 @@ public sealed class BudgetEndpointTests(AppWithMongo app) : IClassFixture<AppWit
     [InlineData("Q=ab", 400, "\"q\" is required")]
     [InlineData("q=%28%28", 400, "Error performing search: Regular expression is invalid: missing closing parenthesis")]
     [InlineData("q=a%00b", 400, "Error performing search: value a\0b must not contain null bytes")]
-    public async Task Search_reads_the_query_string_like_legacy_express(string query, int status, string text)
+    public async Task Search_reads_the_query_string_like_express(string query, int status, string text)
     {
-        var answer = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/search?" + query, null, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/search?" + query, null, null, Cancellation);
 
         (answer.Status, answer.Text).Should().Be((status, text), query);
     }
@@ -114,7 +114,7 @@ public sealed class BudgetEndpointTests(AppWithMongo app) : IClassFixture<AppWit
     {
         var (client, _) = await SeedAsync();
 
-        var answer = await LegacyHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget", Body(client, TestUser.Limited.Id, "Registado no Log"), null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_limited, HttpMethod.Post, "/api/budget", Body(client, TestUser.Limited.Id, "Registado no Log"), null, Cancellation);
 
         answer.Status.Should().Be(200);
         var rows = await LogStoreFile.WaitForAsync(app.LogStorePath,

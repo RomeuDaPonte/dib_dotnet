@@ -16,7 +16,7 @@ public sealed class JobBoardGoldenTests(AppWithGoldenClock app)
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task Each_legacy_case_gives_the_same_answer_and_documents(int index) => ReplayAsync(index);
+    public Task Each_golden_case_gives_the_expected_answer_and_documents(int index) => ReplayAsync(index);
 
     [Fact]
     public void D1_the_legacy_state_route_never_finds_the_job()

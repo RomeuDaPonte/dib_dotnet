@@ -75,7 +75,7 @@ public sealed class JobDashboardRulesTests
 
     [Theory]
     [MemberData(nameof(ModernYears))]
-    public void The_year_is_the_range_the_legacy_code_with_D10_fixed_sends(string year)
+    public void The_year_is_its_whole_Lisbon_calendar_year_D10(string year)
     {
         var filter = Golden.GetProperty("cases").EnumerateArray().Single(c => c.GetProperty("year").GetString() == year).GetProperty("fixed").GetProperty("startDate");
 
@@ -91,7 +91,7 @@ public sealed class JobDashboardRulesTests
 
     [Theory]
     [MemberData(nameof(InvalidYears))]
-    public void A_year_legacy_reads_as_an_Invalid_Date_has_no_range(string year) => DashboardYear.Range(year, Lisbon).Should().BeNull();
+    public void A_year_that_is_an_Invalid_Date_has_no_range(string year) => DashboardYear.Range(year, Lisbon).Should().BeNull();
 
     [Fact]
     public void Texts_only_the_V8_fallback_parser_reads_have_no_range()
@@ -152,7 +152,7 @@ public sealed class JobDashboardRulesTests
     }
 
     [Fact]
-    public async Task An_invalid_year_is_the_legacy_500_with_the_cast_error_logged_and_nothing_counted()
+    public async Task An_invalid_year_is_a_500_with_the_cast_error_logged_and_nothing_counted()
     {
         var counted = await Service.CountValidTryOnFirstTestAsync("26", Cancellation);
 

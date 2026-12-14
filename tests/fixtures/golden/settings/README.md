@@ -13,7 +13,7 @@ Deterministic: two runs give byte-identical files.
 
 | Section | Legacy code | Checked by |
 |---|---|---|
-| `createUser` | `validateUser`, `_.pick`, `new User(…)`, bcrypt hash, save | `SettingsGoldenTests` (Application), `LegacySavesTests` (stored documents, Infrastructure), `SettingsGoldenEndpointTests` (HTTP) |
+| `createUser` | `validateUser`, `_.pick`, `new User(…)`, bcrypt hash, save | `SettingsGoldenTests` (Application), `SettingsSavesTests` (stored documents, Infrastructure), `SettingsGoldenEndpointTests` (HTTP) |
 | `editUser` | `validateEditarUser`, `user.update(body)`, password re-hash, save delta | same three |
 | `prices` | `validatePrices`, `prices.set({…})`, save delta | same three |
 | `createPrinter`, `editPrinter` | `validatePrinterSettings`, joi-objectid id check, `new PrinterSettings` / update | same three |

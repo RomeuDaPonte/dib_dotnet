@@ -78,7 +78,7 @@ public sealed class BudgetDetailsTests
 
     [Theory]
     [MemberData(nameof(PatchCases))]
-    public void Patch_bodies_are_validated_and_cast_like_the_legacy_route(int index)
+    public void Patch_bodies_are_validated_and_cast_as_the_golden_file_expects(int index)
     {
         var item = Golden.GetProperty("patch")[index];
         var body = JsonElement.Parse(item.GetProperty("body").GetString()!);
@@ -121,7 +121,7 @@ public sealed class BudgetDetailsTests
 
     [Theory]
     [MemberData(nameof(UpdateTaskCases))]
-    public void Task_bodies_and_ids_are_validated_like_the_legacy_route(int index)
+    public void Task_bodies_and_ids_are_validated_as_the_golden_file_expects(int index)
     {
         var item = Golden.GetProperty("updateTask")[index];
         var body = item.GetProperty("body").GetString()!;
@@ -150,7 +150,7 @@ public sealed class BudgetDetailsTests
 
     [Theory]
     [MemberData(nameof(ImportCases))]
-    public void Import_bodies_are_validated_like_the_legacy_route(int index)
+    public void Import_bodies_are_validated_as_the_golden_file_expects(int index)
     {
         var item = Golden.GetProperty("import")[index];
         var body = item.GetProperty("body").GetString()!;

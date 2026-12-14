@@ -32,7 +32,7 @@ public sealed class BudgetNasGoldenTests(AppWithNas app) : IClassFixture<AppWith
 
     [Theory]
     [MemberData(nameof(Scenarios))]
-    public async Task The_budget_routes_make_and_move_the_legacy_folders(string id)
+    public async Task The_budget_routes_make_and_move_the_expected_folders(string id)
     {
         await app.ResetAsync();
         var golden = Golden.GetProperty("scenarios").EnumerateArray().Single(s => s.GetProperty("id").GetString() == id);
@@ -55,7 +55,7 @@ public sealed class BudgetNasGoldenTests(AppWithNas app) : IClassFixture<AppWith
 
             var before = (await app.Nas.CommandsAsync()).Count;
 
-            var (status, _, text) = await LegacyHttp.SendAsync(_client, step.Method, step.Url(refs), step.Body, null, Cancellation);
+            var (status, _, text) = await ContractHttp.SendAsync(_client, step.Method, step.Url(refs), step.Body, null, Cancellation);
             var ops = (await app.Nas.CommandsAsync()).Skip(before).SelectMany(NasOp.FromCommand).ToList();
 
             var goldenOps = expected.GetProperty("events").EnumerateArray()
@@ -123,7 +123,7 @@ public sealed class BudgetNasGoldenTests(AppWithNas app) : IClassFixture<AppWith
         await app.ResetAsync();
         app.Time.SetUtcNow(LisbonTime("2026-11-14T10:00:00 Europe/Lisbon"));
 
-        var (status, _, _) = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Registo NAS"), null, Cancellation);
+        var (status, _, _) = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Registo NAS"), null, Cancellation);
 
         status.Should().Be(200);
         var commands = await app.Nas.CommandsAsync();
@@ -182,9 +182,9 @@ public sealed class BudgetNasOffTests(AppWithMongo app) : IClassFixture<AppWithM
         var client = app.CreateClient(TestUser.Admin);
         await GoldenScenarios.SeedAsync(app.Database);
 
-        var created = await LegacyHttp.SendAsync(client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Sem NAS"), null, Cancellation);
+        var created = await ContractHttp.SendAsync(client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Sem NAS"), null, Cancellation);
         var id = JsonElement.Parse(created.Text).GetProperty("_id").GetString()!;
-        var renamed = await LegacyHttp.SendAsync(client, HttpMethod.Put, "/api/budget/" + id, GoldenScenarios.Update("Sem NAS (novo)"), null, Cancellation);
+        var renamed = await ContractHttp.SendAsync(client, HttpMethod.Put, "/api/budget/" + id, GoldenScenarios.Update("Sem NAS (novo)"), null, Cancellation);
 
         (created.Status, renamed.Status).Should().Be((200, 200));
         JsonElement.Parse(renamed.Text).GetProperty("descriptive").GetString().Should().Be("Sem NAS (novo)");

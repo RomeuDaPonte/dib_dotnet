@@ -16,7 +16,7 @@ namespace Dib4t.Infrastructure.Tests.Settings;
 /// code saves, the repository's write and the legacy update applied to the same stored document give the same
 /// document, BSON type and field order included; a save that changes nothing leaves the document as it was.
 /// </summary>
-public sealed class LegacySavesTests(MongoFixture mongo) : IClassFixture<MongoFixture>
+public sealed class SettingsSavesTests(MongoFixture mongo) : IClassFixture<MongoFixture>
 {
     private const string HashPlaceholder = "$2a$10$hash-placeholder-hash-placeholder-hash-placeholder-xx";
     private static readonly JsonElement Golden = JsonElement.Parse(File.ReadAllText(Fixtures.SettingsGolden));
@@ -25,7 +25,7 @@ public sealed class LegacySavesTests(MongoFixture mongo) : IClassFixture<MongoFi
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task User_edits_write_what_the_legacy_save_writes()
+    public async Task User_edits_write_the_expected_changes()
     {
         var database = Database();
         var users = database.GetCollection<BsonDocument>(MongoCollectionNames.Users);
@@ -51,7 +51,7 @@ public sealed class LegacySavesTests(MongoFixture mongo) : IClassFixture<MongoFi
     }
 
     [Fact]
-    public async Task Price_updates_write_what_the_legacy_save_writes()
+    public async Task Price_updates_write_the_expected_changes()
     {
         var compared = 0;
         foreach (var item in Golden.GetProperty("prices").GetProperty("cases").EnumerateArray().Where(c => Outcome(c) == "200"))
@@ -75,7 +75,7 @@ public sealed class LegacySavesTests(MongoFixture mongo) : IClassFixture<MongoFi
     }
 
     [Fact]
-    public async Task Printer_updates_write_and_answer_what_the_legacy_save_does()
+    public async Task Printer_updates_write_and_answer_as_expected()
     {
         var database = Database();
         var printers = database.GetCollection<BsonDocument>(MongoCollectionNames.PrinterSettings);
@@ -98,7 +98,7 @@ public sealed class LegacySavesTests(MongoFixture mongo) : IClassFixture<MongoFi
     }
 
     [Fact]
-    public async Task Inserts_store_the_legacy_documents()
+    public async Task Inserts_store_the_expected_documents()
     {
         var database = Database();
         var userRepository = new MongoUserRepository(database);
@@ -161,7 +161,7 @@ public sealed class LegacySavesTests(MongoFixture mongo) : IClassFixture<MongoFi
     }
 
     [Fact]
-    public async Task Seeding_writes_the_legacy_initial_documents_once()
+    public async Task Seeding_writes_the_initial_documents_once()
     {
         var database = Database();
         var seeder = new DefaultDataSeeder(new MongoPricesRepository(database), new MongoUserRepository(database),

@@ -27,7 +27,7 @@ public sealed class DatabaseRestoreEndpointTests(AppWithMongo app) : IClassFixtu
     /// </summary>
     [Theory]
     [MemberData(nameof(RecordedRestoreSteps))]
-    public async Task Response_matches_the_recorded_legacy_step(string stepId)
+    public async Task Response_matches_the_recorded_step(string stepId)
     {
         var step = await RecordedStepAsync(stepId);
         var backup = await File.ReadAllBytesAsync(Fixtures.ProductionBackup, Cancellation);
@@ -75,7 +75,7 @@ public sealed class DatabaseRestoreEndpointTests(AppWithMongo app) : IClassFixtu
     }
 
     [Fact]
-    public async Task Header_values_missing_from_the_backup_are_left_out_like_legacy()
+    public async Task Header_values_missing_from_the_backup_are_left_out()
     {
         var file = new DibbakTestWriter().Magic().HeaderFrame("""{"format":"dib4t-backup","version":1,"database":null}""").EndFrame(0, 0).ToFile();
 

@@ -125,7 +125,7 @@ public sealed class SshNasFileShareTests(NasFake nas) : IClassFixture<NasFake>, 
     }
 
     [Fact]
-    public async Task Renaming_a_missing_folder_fails_as_in_legacy()
+    public async Task Renaming_a_missing_folder_fails()
     {
         var result = await Adapter().RenameBudgetFolderAsync(NonNfc, NonNfc with { Descriptive = "Outra" }, Cancellation);
 

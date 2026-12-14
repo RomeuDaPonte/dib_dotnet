@@ -19,7 +19,7 @@ public sealed class PdfVisualDiffTests
 
     [Theory]
     [MemberData(nameof(Samples))]
-    public void The_legacy_layout_looks_like_the_PDF_of_the_legacy_app(string sample)
+    public void The_layout_looks_like_the_reference_PDF(string sample)
     {
         var inputs = PdfGolden.Layout(sample).GetProperty("inputs");
         var pdf = PdfsharpBudgetPdfGenerator.LegacyPdf(PdfGolden.Content(inputs), new DateTime(2026, 11, 14, 10, 0, 0, DateTimeKind.Utc));

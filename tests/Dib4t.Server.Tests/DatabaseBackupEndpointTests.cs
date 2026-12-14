@@ -41,7 +41,7 @@ public sealed partial class DatabaseBackupEndpointTests(AppWithMongo app) : ICla
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
-    public async Task Info_matches_the_recorded_legacy_step_with_this_database()
+    public async Task Info_matches_the_recorded_step_with_this_database()
     {
         var expected = (await RecordedStepAsync("db-info")).GetProperty("response");
         var before = DateTime.UtcNow.AddSeconds(-1);
@@ -114,7 +114,7 @@ public sealed partial class DatabaseBackupEndpointTests(AppWithMongo app) : ICla
     [Theory]
     [InlineData("db-info-forbidden", "/api/database/info")]
     [InlineData("db-info-forbidden", "/api/database/backup")]
-    public async Task Without_the_settings_role_the_legacy_401(string stepId, string path)
+    public async Task Without_the_settings_role_a_401(string stepId, string path)
     {
         var expected = (await RecordedStepAsync(stepId)).GetProperty("response");
         using var client = app.CreateClient(TestUser.Limited);
@@ -128,7 +128,7 @@ public sealed partial class DatabaseBackupEndpointTests(AppWithMongo app) : ICla
     }
 
     [Fact]
-    public async Task Backup_matches_the_recorded_legacy_step_and_holds_exactly_the_database()
+    public async Task Backup_matches_the_recorded_step_and_holds_exactly_the_database()
     {
         var step = await RecordedStepAsync("db-backup");
         var expected = step.GetProperty("response");
@@ -199,7 +199,7 @@ public sealed partial class DatabaseBackupEndpointTests(AppWithMongo app) : ICla
     }
 
     [Fact]
-    public async Task Indexes_and_collection_options_are_written_as_the_legacy_JSON_and_restore()
+    public async Task Indexes_and_collection_options_are_written_as_the_dibbak_JSON_and_restore()
     {
         await app.Database.CreateCollectionAsync("capped", new CreateCollectionOptions { Capped = true, MaxSize = 4096 }, Cancellation);
         var jobs = app.Database.GetCollection<BsonDocument>("jobs");
@@ -280,7 +280,7 @@ public sealed partial class DatabaseBackupEndpointTests(AppWithMongo app) : ICla
     }
 
     [Fact]
-    public async Task A_failure_before_the_first_byte_is_the_legacy_500_text_and_frees_the_lock()
+    public async Task A_failure_before_the_first_byte_is_the_500_text_and_frees_the_lock()
     {
         await using var factory = WithBackupService(new FailingBackups(bytesBeforeFailure: 0));
         using var client = factory.CreateDefaultClient(new TestUserHandler(TestUser.Admin, app.Database, TestUser.Admin.TokenFrom(factory.Services)));

@@ -38,7 +38,7 @@ public sealed class UserAdministrationServiceTests
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Create_checks_the_email_before_the_model_and_hashes_with_the_legacy_format()
+    public async Task Create_checks_the_email_before_the_model_and_hashes_with_bcryptjs()
     {
         _users.FindByEmailAsync("ana.admin@dib4t.local", Arg.Any<CancellationToken>()).Returns(Bruno with { Email = "ana.admin@dib4t.local" });
 
@@ -144,7 +144,7 @@ public sealed class UserAdministrationServiceTests
     }
 
     [Fact]
-    public async Task A_delete_that_deletes_nothing_is_the_legacy_500()
+    public async Task A_delete_that_deletes_nothing_is_a_500()
     {
         _users.DeleteAsync(BrunoId, Arg.Any<CancellationToken>()).Returns(false);
 
@@ -152,7 +152,7 @@ public sealed class UserAdministrationServiceTests
     }
 
     [Fact]
-    public async Task Get_answers_not_found_and_casts_like_legacy()
+    public async Task Get_answers_not_found_and_casts_the_id()
     {
         (await _service.GetAsync(BrunoId, Cancellation)).Value.Should().Be(Bruno);
         (await _service.GetAsync("0123456789abcdef01234567", Cancellation)).Error.Should().Be(Error.NotFound("not found!"));

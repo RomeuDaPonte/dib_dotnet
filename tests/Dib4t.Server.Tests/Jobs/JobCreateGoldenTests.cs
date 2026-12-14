@@ -75,7 +75,7 @@ public sealed partial class JobCreateGoldenTests(AppWithGoldenClock app) : IClas
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task Each_legacy_case_gives_the_same_answer_and_documents(string section, int index)
+    public async Task Each_golden_case_gives_the_expected_answer_and_documents(string section, int index)
     {
         var item = Golden.GetProperty(section)[index];
         var body = Bind(item.GetProperty("body").GetString()!);
@@ -89,7 +89,7 @@ public sealed partial class JobCreateGoldenTests(AppWithGoldenClock app) : IClas
             }
         }
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/job", body, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/job", body, null, Cancellation);
 
         var because = $"{section} #{index}: {body}";
         switch (difference)

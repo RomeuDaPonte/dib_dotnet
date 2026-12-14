@@ -22,7 +22,7 @@ public sealed class ImportedBudgetsTests(AppWithMongo app) : IClassFixture<AppWi
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Imported_budgets_list_open_edit_revise_and_clone_like_legacy()
+    public async Task Imported_budgets_list_open_edit_revise_and_clone()
     {
         var seed = DibbakFile.Read(Fixtures.ProductionBackup).ToSnapshot();
         var stored = seed.Collections["budgets"];

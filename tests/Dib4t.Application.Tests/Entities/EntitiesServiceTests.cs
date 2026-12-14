@@ -87,7 +87,7 @@ public sealed class EntitiesServiceTests
     }
 
     [Fact]
-    public async Task Get_casts_the_id_and_answers_the_legacy_400()
+    public async Task Get_casts_the_id_and_answers_400()
     {
         _repository.FindByIdAsync(Id, Arg.Any<CancellationToken>()).Returns(Entity("Aços"));
 
@@ -97,7 +97,7 @@ public sealed class EntitiesServiceTests
     }
 
     [Fact]
-    public async Task Search_refusals_are_the_legacy_500_with_the_reason_in_the_log()
+    public async Task Search_refusals_are_a_500_with_the_reason_in_the_log()
     {
         _repository.SearchAsync(Arg.Any<EntitySearch>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<BusinessEntity>?)null);
 
@@ -112,7 +112,7 @@ public sealed class EntitiesServiceTests
     }
 
     [Fact]
-    public async Task Search_sends_the_five_patterns_in_the_legacy_order()
+    public async Task Search_sends_the_five_patterns_in_order()
     {
         _repository.SearchAsync(Arg.Any<EntitySearch>(), Arg.Any<CancellationToken>()).Returns([Entity("Metalúrgica")]);
 

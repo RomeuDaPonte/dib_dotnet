@@ -156,7 +156,7 @@ public sealed class BudgetDetailsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task A_locked_budget_refuses_every_change_with_the_legacy_warnings_until_unlocked()
+    public async Task A_locked_budget_refuses_every_change_with_the_warnings_until_unlocked()
     {
         _budgets.GetAsync(BudgetId).Returns(ApiResult.Success(Budget() with { Complete = true, WasPdfDownloaded = true }));
         var page = await RenderAsync();
@@ -289,7 +289,7 @@ public sealed class BudgetDetailsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Adicionar_on_the_last_line_appends_as_legacy()
+    public async Task Adicionar_on_the_last_line_appends()
     {
         _tasks.CreateDefaultAsync(BudgetId).Returns(ApiResult.Success(Task("t3", "automation", 32.5, 1, string.Empty)));
         var page = await RenderAsync();

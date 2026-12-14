@@ -49,7 +49,7 @@ public sealed class BudgetPdfEndpointTests(AppWithMongo app) : IClassFixture<App
         var id = await SeedAsync(wasPdfDownloaded: true);
         var before = (await StoredAsync(id)).ToJson();
 
-        var answer = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/getpdf/" + id, null, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/getpdf/" + id, null, null, Cancellation);
 
         answer.Status.Should().Be(200, "routes are case-insensitive, as in Express");
         (await StoredAsync(id)).ToJson().Should().Be(before);
@@ -58,11 +58,11 @@ public sealed class BudgetPdfEndpointTests(AppWithMongo app) : IClassFixture<App
     [Theory]
     [InlineData("not-an-id")]
     [InlineData("5f1e9a2b3c4d5e6f708100ff")]
-    public async Task What_legacy_fails_on_is_the_D16_text(string id)
+    public async Task Unusable_data_is_the_D16_text(string id)
     {
         await TestUser.Limited.SaveAsync(app.Database, Cancellation);
-        var answer = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/getPdf/" + id, null, null, Cancellation);
-        var anonymous = await LegacyHttp.SendAsync(_anonymous, HttpMethod.Get, "/api/budget/getPdf/" + id, null, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/getPdf/" + id, null, null, Cancellation);
+        var anonymous = await ContractHttp.SendAsync(_anonymous, HttpMethod.Get, "/api/budget/getPdf/" + id, null, null, Cancellation);
 
         (answer.Status, answer.Text).Should().Be((500, "Something failed."));
         (anonymous.Status, anonymous.Text).Should().Be((401, "Access denied. No token provided."));
@@ -73,7 +73,7 @@ public sealed class BudgetPdfEndpointTests(AppWithMongo app) : IClassFixture<App
     {
         var id = await SeedAsync(wasPdfDownloaded: false);
 
-        var answer = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/getPdf/" + id, null, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_limited, HttpMethod.Get, "/api/budget/getPdf/" + id, null, null, Cancellation);
 
         answer.Status.Should().Be(200);
         var rows = await LogStoreFile.WaitForAsync(app.LogStorePath,

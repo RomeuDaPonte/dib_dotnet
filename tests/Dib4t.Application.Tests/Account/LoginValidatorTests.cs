@@ -23,7 +23,7 @@ public sealed class LoginValidatorTests
 
     [Theory]
     [MemberData(nameof(GoldenBodies))]
-    public void Gives_the_legacy_message(string body, string? message)
+    public void Gives_the_expected_message(string body, string? message)
     {
         var result = LoginValidator.Validate(JsonElement.Parse(body));
 

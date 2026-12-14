@@ -71,7 +71,7 @@ public sealed class PdfLayoutGoldenTests
     }
 
     [Fact]
-    public void Pages_of_the_samples_and_the_synthetic_budgets_are_laid_out_as_the_legacy_pdfmake_does()
+    public void Pages_of_the_samples_and_the_synthetic_budgets_are_laid_out_as_the_golden_files()
     {
         var compared = 0;
         foreach (var c in PdfGolden.Layouts)
@@ -87,7 +87,7 @@ public sealed class PdfLayoutGoldenTests
     }
 
     [Fact]
-    public void Pages_of_every_budget_of_the_anonymized_backup_are_laid_out_as_the_legacy_pdfmake_does()
+    public void Pages_of_every_budget_of_the_anonymized_backup_are_laid_out_as_the_golden_digests()
     {
         var expected = PdfGolden.Load("digests.json").GetProperty("budgets").EnumerateArray()
             .ToDictionary(b => b.GetProperty("id").GetString()!, b => b);
@@ -140,7 +140,7 @@ public sealed class PdfLayoutGoldenTests
     }
 
     [Fact]
-    public void The_assets_are_the_legacy_files()
+    public void The_assets_are_the_expected_files()
     {
         // Byte for byte the files of the legacy back-end (pdfmake/vfs_fonts.js, helpers/logoForPdf.js), see Pdf/Assets/README.md.
         Hash(PdfAssets.RobotoRegular).Should().Be(JsonDocumentHash("Roboto-Regular.ttf"));

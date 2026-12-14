@@ -67,7 +67,7 @@ public sealed class LoggingPipelineTests(LoggingApp app) : IClassFixture<Logging
     }
 
     [Fact]
-    public async Task An_unhandled_exception_is_the_legacy_500_with_the_request_id_and_the_stack_trace_only_in_the_store()
+    public async Task An_unhandled_exception_is_a_500_with_the_request_id_and_the_stack_trace_only_in_the_store()
     {
         using var response = await _client.GetAsync(new Uri("/api/test-logging/throw", UriKind.Relative), Cancellation);
         var body = await response.Content.ReadAsStringAsync(Cancellation);

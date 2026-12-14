@@ -122,7 +122,7 @@ public sealed class ReadingsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task An_empty_field_asks_the_empty_number_as_legacy()
+    public async Task An_empty_field_asks_the_empty_number()
     {
         _jobs.FindByBudgetNumberAsync(Arg.Any<string>()).Returns(ApiResult.Failure<JobResponse<BudgetRefsResponse>?>(HttpStatusCode.BadRequest, "x"));
         var page = await RenderAsync("canSeeLeituras");
@@ -178,7 +178,7 @@ public sealed class ReadingsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task The_field_is_the_legacy_one()
+    public async Task The_field_is_the_expected_one()
     {
         var page = await RenderAsync("canSeeLeituras");
 

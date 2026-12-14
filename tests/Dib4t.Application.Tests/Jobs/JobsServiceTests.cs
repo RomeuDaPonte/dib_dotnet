@@ -85,7 +85,7 @@ public sealed class JobsServiceTests
     private JobsService Service => new(_budgets, _tasks, _entities, _jobs, _printers, _nas, _labels, _time, Options.Create(new AppOptions()), _logger);
 
     [Fact]
-    public async Task The_counters_are_one_read_of_the_legacy_seven_counts()
+    public async Task The_counters_are_one_read_of_the_seven_counts()
     {
         IReadOnlyList<JobFilter>? asked = null;
         _jobs.CountAsync(Arg.Do<IReadOnlyList<JobFilter>>(f => asked = f), Arg.Any<CancellationToken>()).Returns([40, 1, 2, 3, 4, 5, 6]);
@@ -104,7 +104,7 @@ public sealed class JobsServiceTests
     }
 
     [Fact]
-    public async Task The_checks_come_in_the_legacy_order_and_write_nothing()
+    public async Task The_checks_come_in_the_expected_order_and_write_nothing()
     {
         var joi = await Service.CreateAsync(Body(finalPrice: 0), "Ana", Cancellation);
         var missing = await Service.CreateAsync(Body(budgetId: "5f1e9a2b3c4d5e6f708100ff"), "Ana", Cancellation);
@@ -125,7 +125,7 @@ public sealed class JobsServiceTests
     [InlineData("client")]
     [InlineData("author")]
     [InlineData("paymentMethod")]
-    public async Task A_budget_the_legacy_save_refuses_is_a_500_with_nothing_written(string missing)
+    public async Task A_budget_the_save_refuses_is_a_500_with_nothing_written(string missing)
     {
         switch (missing)
         {
@@ -148,7 +148,7 @@ public sealed class JobsServiceTests
     }
 
     [Fact]
-    public async Task D26_a_value_the_legacy_save_refuses_writes_nothing()
+    public async Task D26_a_value_the_save_refuses_writes_nothing()
     {
         var flag = await Service.CreateAsync(Body(isOfficial: "TRUE"), "Ana", Cancellation);
         _tasks.ListByBudgetAsync(BudgetId, Arg.Any<CancellationToken>()).Returns([Task("machining", null)]);
@@ -162,7 +162,7 @@ public sealed class JobsServiceTests
     }
 
     [Fact]
-    public async Task Create_marks_the_budget_saves_the_job_moves_the_folders_and_prints_in_the_legacy_order()
+    public async Task Create_marks_the_budget_saves_the_job_moves_the_folders_and_prints_in_that_order()
     {
         var created = await Service.CreateAsync(Body(), "Ana Administradora", Cancellation);
 
@@ -205,7 +205,7 @@ public sealed class JobsServiceTests
     [Theory]
     [InlineData(NasResult.Failed)]
     [InlineData(NasResult.FolderMissing)]
-    public async Task A_failed_move_is_the_legacy_500_after_the_job_is_saved_and_nothing_is_printed(NasResult result)
+    public async Task A_failed_move_is_a_500_after_the_job_is_saved_and_nothing_is_printed(NasResult result)
     {
         _nas.MoveBudgetFolderToJobAsync(Arg.Any<BudgetFolder>(), Arg.Any<JobFolder>(), Arg.Any<CancellationToken>()).Returns(result);
 

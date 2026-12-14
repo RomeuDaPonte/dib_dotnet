@@ -4,8 +4,8 @@ using System.Text.Json;
 
 namespace Dib4t.Server.Tests.Settings;
 
-/// <summary>Small HTTP helpers for the legacy contract tests: raw JSON bodies, the token header, compact JSON.</summary>
-internal static class LegacyHttp
+/// <summary>Small HTTP helpers for the contract tests (golden files): raw JSON bodies, the token header, compact JSON.</summary>
+internal static class ContractHttp
 {
     private static readonly JsonSerializerOptions Compact = new() { WriteIndented = false };
 

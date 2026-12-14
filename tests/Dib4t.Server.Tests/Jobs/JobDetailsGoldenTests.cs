@@ -26,7 +26,7 @@ public sealed class JobDetailsGoldenTests(AppWithGoldenClock app)
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task Each_legacy_case_gives_the_same_answer_and_documents(int index)
+    public Task Each_golden_case_gives_the_expected_answer_and_documents(int index)
     {
         var item = DetailsGolden.GetProperty("cases")[index];
         return ReplayAsync(index, ExpectedOutcome(item).GetRawText().Contains("\"+010000-", StringComparison.Ordinal) ? BeyondYear9999 : null);

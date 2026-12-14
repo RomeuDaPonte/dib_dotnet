@@ -37,7 +37,7 @@ public sealed class AccountEndpointTests(AccountEndpointTests.App app) : IClassF
 
     [Theory]
     [MemberData(nameof(RecordedLoginSteps))]
-    public async Task Login_matches_the_recorded_legacy_step(string stepId)
+    public async Task Login_matches_the_recorded_step(string stepId)
     {
         var step = await RecordedStepAsync("01-account.json", stepId);
         var expected = step.GetProperty("response");
@@ -85,7 +85,7 @@ public sealed class AccountEndpointTests(AccountEndpointTests.App app) : IClassF
     /// <summary>Every body the legacy code was asked about: same 400 text, or past validation (then 400 e-mail/password texts or 200).</summary>
     [Theory]
     [MemberData(nameof(GoldenBodies))]
-    public async Task Login_validation_answers_like_the_legacy_code(string body, string? message)
+    public async Task Login_validation_answers_as_the_golden_file_expects(string body, string? message)
     {
         using var response = await PostJsonAsync(LoginUri, body);
         var text = await response.Content.ReadAsStringAsync(Cancellation);
@@ -163,7 +163,7 @@ public sealed class AccountEndpointTests(AccountEndpointTests.App app) : IClassF
     [InlineData("auth-no-token", null)]
     [InlineData("auth-no-token", "")]
     [InlineData("auth-invalid-token", "not-a-jwt")]
-    public async Task Missing_or_invalid_token_matches_the_recorded_legacy_step(string stepId, string? token)
+    public async Task Missing_or_invalid_token_matches_the_recorded_step(string stepId, string? token)
     {
         var expected = (await RecordedStepAsync("01-account.json", stepId)).GetProperty("response");
 

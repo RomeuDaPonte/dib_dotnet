@@ -25,7 +25,7 @@ public sealed class BudgetGoldenTests
 
     [Theory]
     [MemberData(nameof(NewBudgetCases))]
-    public void Create_and_clone_bodies_are_validated_like_the_legacy_code(int index)
+    public void Create_and_clone_bodies_are_validated_as_the_golden_file_expects(int index)
     {
         var item = Golden.GetProperty("newBudget")[index];
         var body = item.GetProperty("body").GetString()!;
@@ -55,7 +55,7 @@ public sealed class BudgetGoldenTests
 
     [Theory]
     [MemberData(nameof(UpdateCases))]
-    public void Edits_are_validated_with_the_schema_legacy_meant_to_apply(int index)
+    public void Edits_are_validated_with_the_intended_edit_schema(int index)
     {
         var item = Golden.GetProperty("update")[index];
         var body = item.GetProperty("body").GetString()!;
@@ -75,7 +75,7 @@ public sealed class BudgetGoldenTests
 
     [Theory]
     [MemberData(nameof(SearchCases))]
-    public void Search_queries_are_validated_like_the_legacy_code(int index)
+    public void Search_queries_are_validated_as_the_golden_file_expects(int index)
     {
         var item = Golden.GetProperty("search")[index];
         var query = item.GetProperty("query").GetString()!;
@@ -97,7 +97,7 @@ public sealed class BudgetGoldenTests
     }
 
     [Fact]
-    public void Numbers_are_the_legacy_ones()
+    public void Numbers_are_the_expected_ones()
     {
         foreach (var item in Golden.GetProperty("budgetNumbers").EnumerateArray())
         {

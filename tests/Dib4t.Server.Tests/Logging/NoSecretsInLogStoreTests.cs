@@ -40,31 +40,31 @@ public sealed class NoSecretsInLogStoreTests(AppWithMongo app) : IClassFixture<A
             restored.StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
-        var login = await LegacyHttp.SendAsync(anonymous, HttpMethod.Post, "/api/account/login",
+        var login = await ContractHttp.SendAsync(anonymous, HttpMethod.Post, "/api/account/login",
             JsonSerializer.Serialize(new { email = TestUser.Admin.Email, password = TestUser.Password }), null, Cancellation);
         login.Status.Should().Be(200);
         var token = login.Text;
-        (await LegacyHttp.SendAsync(anonymous, HttpMethod.Post, "/api/account/login",
+        (await ContractHttp.SendAsync(anonymous, HttpMethod.Post, "/api/account/login",
             JsonSerializer.Serialize(new { email = TestUser.Admin.Email, password = WrongPassword }), null, Cancellation)).Status.Should().Be(400);
 
-        var created = await LegacyHttp.SendAsync(admin, HttpMethod.Post, "/api/account/create",
+        var created = await ContractHttp.SendAsync(admin, HttpMethod.Post, "/api/account/create",
             $$"""{"name":"Fábio Segredos","email":"fabio.segredos@dib4t.local","password":"{{NewUserPassword}}","roles":["canSeeObras"],"fieldOfCompetencies":"Montagem"}""", null, Cancellation);
         created.Status.Should().Be(200);
         var id = JsonElement.Parse(created.Text).GetProperty("_id").GetString()!;
-        (await LegacyHttp.SendAsync(admin, HttpMethod.Put, "/api/account/" + id,
+        (await ContractHttp.SendAsync(admin, HttpMethod.Put, "/api/account/" + id,
             $$"""{"name":"Fábio Segredos","email":"fabio.segredos@dib4t.local","password":"{{ChangedPassword}}","roles":["canSeeObras"],"fieldOfCompetencies":"Montagem"}""", null, Cancellation))
             .Status.Should().Be(200);
-        (await LegacyHttp.SendAsync(admin, HttpMethod.Get, "/api/account/users", null, null, Cancellation)).Status.Should().Be(200);
-        (await LegacyHttp.SendAsync(admin, HttpMethod.Get, "/api/account/" + id, null, null, Cancellation)).Status.Should().Be(200);
+        (await ContractHttp.SendAsync(admin, HttpMethod.Get, "/api/account/users", null, null, Cancellation)).Status.Should().Be(200);
+        (await ContractHttp.SendAsync(admin, HttpMethod.Get, "/api/account/" + id, null, null, Cancellation)).Status.Should().Be(200);
 
-        (await LegacyHttp.SendAsync(anonymous, HttpMethod.Get, "/api/account/me", null, token, Cancellation)).Status.Should().Be(200);
+        (await ContractHttp.SendAsync(anonymous, HttpMethod.Get, "/api/account/me", null, token, Cancellation)).Status.Should().Be(200);
         var forged = token[..^4] + (token.EndsWith("AAAA", StringComparison.Ordinal) ? "BBBB" : "AAAA");
-        (await LegacyHttp.SendAsync(anonymous, HttpMethod.Get, "/api/account/me", null, forged, Cancellation)).Status.Should().Be(400);
-        (await LegacyHttp.SendAsync(anonymous, HttpMethod.Get, "/api/database/info", null, token, Cancellation)).Status.Should().Be(200);
+        (await ContractHttp.SendAsync(anonymous, HttpMethod.Get, "/api/account/me", null, forged, Cancellation)).Status.Should().Be(400);
+        (await ContractHttp.SendAsync(anonymous, HttpMethod.Get, "/api/database/info", null, token, Cancellation)).Status.Should().Be(200);
 
         var newHash = (await app.Database.GetCollection<BsonDocument>("users")
             .Find(new BsonDocument("_id", ObjectId.Parse(id))).SingleAsync(Cancellation))["password"].AsString;
-        var marker = await LegacyHttp.SendAsync(admin, HttpMethod.Get, "/api/account/roles", null, null, Cancellation);
+        var marker = await ContractHttp.SendAsync(admin, HttpMethod.Get, "/api/account/roles", null, null, Cancellation);
         marker.Status.Should().Be(200);
         var rows = await LogStoreFile.WaitForAsync(app.LogStorePath,
             r => r.Any(x => x.Category == "Http" && x.Message.StartsWith("HTTP GET /api/account/roles", StringComparison.Ordinal)),

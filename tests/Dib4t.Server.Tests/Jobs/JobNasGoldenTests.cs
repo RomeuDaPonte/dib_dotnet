@@ -89,7 +89,7 @@ public sealed class JobNasGoldenTests(AppWithNas app) : IClassFixture<AppWithNas
         {
             var step = budgetSteps[i]();
             app.Time.SetUtcNow(LisbonTime(goldenSteps[i].GetProperty("at").GetString()!));
-            var (status, _, text) = await LegacyHttp.SendAsync(_client, step.Method, step.Url(refs), step.Body, null, Cancellation);
+            var (status, _, text) = await ContractHttp.SendAsync(_client, step.Method, step.Url(refs), step.Body, null, Cancellation);
             status.Should().Be(200, $"{step.Label}: {text}");
             if (step.Ref is { } name)
             {
@@ -105,7 +105,7 @@ public sealed class JobNasGoldenTests(AppWithNas app) : IClassFixture<AppWithNas
         var jobStep = goldenSteps[^1];
         app.Time.SetUtcNow(LisbonTime(jobStep.GetProperty("at").GetString()!));
         var before = (await app.Nas.CommandsAsync()).Count;
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/job", JobBody(refs[jobRef]), null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/job", JobBody(refs[jobRef]), null, Cancellation);
 
         var ops = (await app.Nas.CommandsAsync()).Skip(before).SelectMany(NasOp.FromCommand).ToList();
         var events = jobStep.GetProperty("events").EnumerateArray().ToList();
@@ -149,14 +149,14 @@ public sealed class JobNasGoldenTests(AppWithNas app) : IClassFixture<AppWithNas
     }
 
     [Fact]
-    public async Task A_missing_budget_folder_is_the_legacy_500_after_the_job_is_saved_and_no_label_is_printed()
+    public async Task A_missing_budget_folder_is_a_500_after_the_job_is_saved_and_no_label_is_printed()
     {
         app.Time.SetUtcNow(LisbonTime("2026-11-02T10:00:00 Europe/Lisbon"));
-        var created = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Sem pasta"), null, Cancellation);
+        var created = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Sem pasta"), null, Cancellation);
         var id = JsonElement.Parse(created.Text).GetProperty("_id").GetString()!;
         await app.Nas.ResetAsync(); // someone removed the budget folder on the NAS
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/job", JobBody(id), null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/job", JobBody(id), null, Cancellation);
 
         (answer.Status, answer.Text).Should().Be((500, "Something failed."));
         (await app.CountAsync("jobs")).Should().Be(1, "as legacy, the job is saved before the NAS step");
@@ -169,11 +169,11 @@ public sealed class JobNasGoldenTests(AppWithNas app) : IClassFixture<AppWithNas
     public async Task D4_a_folder_missing_after_the_move_is_a_warning_and_the_job_is_created()
     {
         app.Time.SetUtcNow(LisbonTime("2026-11-02T10:00:00 Europe/Lisbon"));
-        var created = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Verificação D4"), null, Cancellation);
+        var created = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Verificação D4"), null, Cancellation);
         var id = JsonElement.Parse(created.Text).GetProperty("_id").GetString()!;
         await app.Nas.HideFoldersAsync(); // every test -d answers 0
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/job", JobBody(id), null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/job", JobBody(id), null, Cancellation);
 
         answer.Status.Should().Be(200, answer.Text);
         (await _printer.WaitForAsync(2)).Should().HaveCount(2);
@@ -187,10 +187,10 @@ public sealed class JobNasGoldenTests(AppWithNas app) : IClassFixture<AppWithNas
     public async Task Each_label_is_in_the_log_store_as_printer_in_the_request()
     {
         app.Time.SetUtcNow(LisbonTime("2026-11-02T10:00:00 Europe/Lisbon"));
-        var created = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Registo etiquetas"), null, Cancellation);
+        var created = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Registo etiquetas"), null, Cancellation);
         var id = JsonElement.Parse(created.Text).GetProperty("_id").GetString()!;
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/job", JobBody(id), null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/job", JobBody(id), null, Cancellation);
 
         answer.Status.Should().Be(200, answer.Text);
         var port = $"Printer 127.0.0.1:{_printer.Port}:"; // this test's fake (the log store is shared by the class)
@@ -213,10 +213,10 @@ public sealed class JobNasGoldenTests(AppWithNas app) : IClassFixture<AppWithNas
         {
             { "_id", ObjectId.GenerateNewId() }, { "ip", "127.0.0.1" }, { "port", FreePort() }, { "templateName", "producao" }, { "__v", 0 },
         }, cancellationToken: Cancellation);
-        var created = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Impressora desligada"), null, Cancellation);
+        var created = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Impressora desligada"), null, Cancellation);
         var id = JsonElement.Parse(created.Text).GetProperty("_id").GetString()!;
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/job", JobBody(id), null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/job", JobBody(id), null, Cancellation);
 
         answer.Status.Should().Be(200, answer.Text);
         (await _printer.WaitForAsync(2)).Should().HaveCount(2, "the other printers still get their labels");
@@ -324,10 +324,10 @@ public sealed class JobNasOffTests(AppWithMongo app) : IClassFixture<AppWithMong
         {
             { "_id", ObjectId.GenerateNewId() }, { "ip", "192.168.2.32" }, { "port", 9100 }, { "templateName", "producao" }, { "__v", 0 },
         }, cancellationToken: Cancellation);
-        var created = await LegacyHttp.SendAsync(client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Obra sem NAS"), null, Cancellation);
+        var created = await ContractHttp.SendAsync(client, HttpMethod.Post, "/api/budget", GoldenScenarios.Create("silva", "Obra sem NAS"), null, Cancellation);
         var budget = JsonElement.Parse(created.Text);
 
-        var answer = await LegacyHttp.SendAsync(client, HttpMethod.Post, "/api/job", JsonSerializer.Serialize(new
+        var answer = await ContractHttp.SendAsync(client, HttpMethod.Post, "/api/job", JsonSerializer.Serialize(new
         {
             budgetId = budget.GetProperty("_id").GetString(),
             finalPrice = 1000,

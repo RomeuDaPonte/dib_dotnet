@@ -112,7 +112,7 @@ public sealed class SettingsGoldenEndpointTests(AppWithMongo app) : IClassFixtur
     }
 
     [Fact]
-    public async Task Path_ids_answer_like_the_legacy_casts()
+    public async Task Path_ids_answer_as_the_golden_casts()
     {
         await Users().DeleteManyAsync(Builders<BsonDocument>.Filter.Ne("_id", Admin.Id), Cancellation);
         foreach (var item in Golden.GetProperty("pathIds").EnumerateArray())
@@ -123,7 +123,7 @@ public sealed class SettingsGoldenEndpointTests(AppWithMongo app) : IClassFixtur
                 continue; // routes of their own in both apps / not a path segment
             }
 
-            var (status, _, text) = await LegacyHttp.SendAsync(_client, HttpMethod.Get, "/api/account/" + id, null, null, Cancellation);
+            var (status, _, text) = await ContractHttp.SendAsync(_client, HttpMethod.Get, "/api/account/" + id, null, null, Cancellation);
 
             (status, text).Should().Be(item.GetProperty("cast").GetString() == "ok" ? (404, "not found!") : (500, "Something failed."), id);
         }
@@ -174,7 +174,7 @@ public sealed class SettingsGoldenEndpointTests(AppWithMongo app) : IClassFixtur
         var expected = item.GetProperty("response");
         if (keyOrder)
         {
-            LegacyHttp.Normalize(actual).Should().Be(LegacyHttp.Normalize(expected), body);
+            ContractHttp.Normalize(actual).Should().Be(ContractHttp.Normalize(expected), body);
         }
         else
         {
@@ -183,7 +183,7 @@ public sealed class SettingsGoldenEndpointTests(AppWithMongo app) : IClassFixtur
     }
 
     private Task<(int Status, string ContentType, string Text)> SendAsync(HttpMethod method, string path, JsonElement item) =>
-        LegacyHttp.SendAsync(_client, method, path, item.GetProperty("body").GetString(), null, Cancellation);
+        ContractHttp.SendAsync(_client, method, path, item.GetProperty("body").GetString(), null, Cancellation);
 
     private IMongoCollection<BsonDocument> Users() => app.Database.GetCollection<BsonDocument>("users");
 }

@@ -56,7 +56,7 @@ public sealed class DatabaseTabTests : IAsyncDisposable
     }
 
     [Fact]
-    public void Shows_the_legacy_statistics_cards_and_collection_rows()
+    public void Shows_the_statistics_cards_and_collection_rows()
     {
         var tab = Render();
 
@@ -116,7 +116,7 @@ public sealed class DatabaseTabTests : IAsyncDisposable
     [InlineData(HttpStatusCode.Unauthorized, "Não tem permissão para concluir esta acção.", "Não tem permissão para concluir esta acção.")]
     [InlineData(HttpStatusCode.InternalServerError, "Something failed.", "Something failed.")]
     [InlineData(null, "", "Erro ao obter informação da base de dados")]
-    public void An_info_failure_shows_the_server_text_or_the_legacy_fallback(HttpStatusCode? status, string text, string shown)
+    public void An_info_failure_shows_the_server_text_or_the_fallback(HttpStatusCode? status, string text, string shown)
     {
         _api.InfoAsync().Returns(ApiResult.Failure<DatabaseInfoResponse>(status, text));
 
@@ -169,7 +169,7 @@ public sealed class DatabaseTabTests : IAsyncDisposable
     [InlineData(409, "Já existe uma operação em curso (restauro). Tente mais tarde.", "Já existe uma operação em curso (restauro). Tente mais tarde.")]
     [InlineData(500, "Erro ao criar o backup.", "Erro ao criar o backup.")]
     [InlineData(0, "", "Erro ao criar o backup")]
-    public async Task A_backup_failure_shows_the_server_text_or_the_legacy_fallback(int status, string text, string shown)
+    public async Task A_backup_failure_shows_the_server_text_or_the_fallback(int status, string text, string shown)
     {
         _transfers.DownloadBackupAsync(Arg.Any<string>(), Arg.Any<Func<double, Task>>()).Returns(new TransferResult(status, text));
         var tab = Render();
@@ -207,7 +207,7 @@ public sealed class DatabaseTabTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task A_file_that_is_not_a_backup_is_refused_with_the_legacy_text()
+    public async Task A_file_that_is_not_a_backup_is_refused_with_the_expected_text()
     {
         _transfers.TakeFileAsync(Arg.Any<ElementReference>()).Returns(new ChosenFile("notas.txt", 10, 0));
         var tab = Render();
@@ -266,7 +266,7 @@ public sealed class DatabaseTabTests : IAsyncDisposable
     [InlineData(413, "request entity too large", "request entity too large")]
     [InlineData(500, "Erro ao restaurar o backup.", "Erro ao restaurar o backup.")]
     [InlineData(0, "", "Erro ao restaurar o backup")]
-    public async Task A_restore_failure_shows_the_server_text_or_the_legacy_fallback(int status, string text, string shown)
+    public async Task A_restore_failure_shows_the_server_text_or_the_fallback(int status, string text, string shown)
     {
         _transfers.RestoreAsync(Arg.Any<string>(), Arg.Any<Func<double, double, Task>>()).Returns(new TransferResult(status, text));
         var tab = Render();
@@ -285,7 +285,7 @@ public sealed class DatabaseTabTests : IAsyncDisposable
     [InlineData(5, 1000, "A enviar o ficheiro (5 B de 1000 B)", 1)]
     [InlineData(994, 1000, "A enviar o ficheiro (994 B de 1000 B)", 99)]
     [InlineData(995, 1000, DatabaseTab.ReplacingMessage, null)]
-    public void Upload_progress_is_the_legacy_Math_round_percent(double loaded, double total, string message, int? percent) =>
+    public void Upload_progress_is_the_Math_round_percent(double loaded, double total, string message, int? percent) =>
         DatabaseTab.UploadProgress(loaded, total).Should().Be(new DatabaseTab.Operation(DatabaseTab.RestoreTitle, message, percent));
 
     [Fact]
@@ -400,7 +400,7 @@ public sealed class DatabaseTabTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task A_lost_answer_without_this_restore_on_the_server_is_the_legacy_failure()
+    public async Task A_lost_answer_without_this_restore_on_the_server_is_a_failure()
     {
         _transfers.RestoreAsync(Arg.Any<string>(), Arg.Any<Func<double, double, Task>>()).Returns(new TransferResult(0, ""));
         _api.RestoreStatusAsync().Returns(ApiResult.Success<RestoreStatusResponse?>(Status("another-one", "completed")));

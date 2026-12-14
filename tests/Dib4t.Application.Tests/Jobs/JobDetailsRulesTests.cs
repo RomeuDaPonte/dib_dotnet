@@ -42,7 +42,7 @@ public sealed class JobDetailsRulesTests
 
     [Theory]
     [MemberData(nameof(JoiCases))]
-    public void Joi_refuses_with_the_legacy_text(int index)
+    public void Joi_refuses_with_the_expected_text(int index)
     {
         var item = Golden.GetProperty("cases")[index];
         var last = item.GetProperty("path").GetString()!.Split('/')[^1];
@@ -126,7 +126,7 @@ public sealed class JobDetailsRulesTests
     }
 
     [Fact]
-    public void Registering_hours_without_the_statistic_is_the_legacy_type_error()
+    public void Registering_hours_without_the_statistic_is_a_type_error()
     {
         var changes = Changes(Job() with { DevStatistic = null });
         var act = () => changes.SetRegisteredValue(JsonElement.Parse("5"), JsonElement.Parse("\"development\""));
@@ -144,7 +144,7 @@ public sealed class JobDetailsRulesTests
     [InlineData("invoicedPercent", "150", false)]
     [InlineData("comments", "[\"a\"]", true)]
     [InlineData("deliveryDate", "\"abc\"", true)]
-    public void A_single_property_is_refused_where_the_legacy_save_fails(string property, string? json, bool refused)
+    public void A_single_property_is_refused_where_the_save_fails(string property, string? json, bool refused)
     {
         var changes = Changes(Job());
         changes.SetSingleProperty(property, json is null ? null : JsonElement.Parse(json));

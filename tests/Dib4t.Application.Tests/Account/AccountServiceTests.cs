@@ -58,7 +58,7 @@ public sealed class AccountServiceTests
     }
 
     [Fact]
-    public async Task Unknown_email_is_the_legacy_400_text_and_never_checks_a_password()
+    public async Task Unknown_email_is_the_400_text_and_never_checks_a_password()
     {
         var result = await LoginAsync("nobody@dib4t.local", Password);
 
@@ -69,7 +69,7 @@ public sealed class AccountServiceTests
     }
 
     [Fact]
-    public async Task Wrong_password_is_the_legacy_400_text()
+    public async Task Wrong_password_is_the_400_text()
     {
         var result = await LoginAsync(Ana.Email!, "wrong-pass");
 
@@ -79,7 +79,7 @@ public sealed class AccountServiceTests
     }
 
     [Fact]
-    public async Task Email_match_is_exact_like_the_legacy_findOne()
+    public async Task Email_match_is_exact()
     {
         var result = await LoginAsync("ANA.ADMIN@DIB4T.LOCAL", Password);
 
@@ -88,7 +88,7 @@ public sealed class AccountServiceTests
     }
 
     [Fact]
-    public async Task A_user_without_a_password_hash_fails_like_bcrypt_compare_in_the_legacy_app()
+    public async Task A_user_without_a_password_hash_fails_like_bcrypt_compare()
     {
         _users.FindByEmailAsync("nohash@dib4t.local", Arg.Any<CancellationToken>()).Returns(Ana with { Email = "nohash@dib4t.local", PasswordHash = null });
 

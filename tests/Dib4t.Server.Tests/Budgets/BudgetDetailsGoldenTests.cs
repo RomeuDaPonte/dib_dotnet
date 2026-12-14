@@ -60,7 +60,7 @@ public sealed partial class BudgetDetailsGoldenTests(AppWithMongo app) : IClassF
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task Each_legacy_case_gives_the_same_answer_and_documents(string section, int index)
+    public async Task Each_golden_case_gives_the_expected_answer_and_documents(string section, int index)
     {
         var item = Golden.GetProperty(section)[index];
         await ResetAsync();
@@ -70,7 +70,7 @@ public sealed partial class BudgetDetailsGoldenTests(AppWithMongo app) : IClassF
         }
 
         var (method, path, body) = Request(section, item);
-        var answer = await LegacyHttp.SendAsync(_client, method, path, body, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_client, method, path, body, null, Cancellation);
 
         var because = $"{section} #{index}: {method} {path} {body}";
         AnswerShouldMatch(item, answer, because);
@@ -90,7 +90,7 @@ public sealed partial class BudgetDetailsGoldenTests(AppWithMongo app) : IClassF
             { "complete", false }, { "wasPdfDownloaded", false }, { "total", 486.5 }, { "description", "Fornecimento conforme especificação." },
         }), cancellationToken: Cancellation);
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Put, "/api/budget/import/" + Ids["{{budget}}"],
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Put, "/api/budget/import/" + Ids["{{budget}}"],
             """{"importDescription":true,"importTasks":true,"budgetNumber":"26-0003"}""", null, Cancellation);
 
         answer.Status.Should().Be(200, answer.Text);
@@ -111,7 +111,7 @@ public sealed partial class BudgetDetailsGoldenTests(AppWithMongo app) : IClassF
             { "complete", false }, { "wasPdfDownloaded", false }, { "total", tasksTotal + Math.Truncate(tasksTotal * 40 / 100) },
         }), cancellationToken: Cancellation);
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Put, "/api/budget/import/" + Ids["{{source}}"],
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Put, "/api/budget/import/" + Ids["{{source}}"],
             """{"importDescription":false,"importTasks":true,"budgetNumber":"26-0003"}""", null, Cancellation);
 
         answer.Status.Should().Be(200, answer.Text);
@@ -125,7 +125,7 @@ public sealed partial class BudgetDetailsGoldenTests(AppWithMongo app) : IClassF
         await Expected("budgets").UpdateOneAsync(new BsonDocument("_id", ObjectId.Parse(Ids["{{budget}}"])),
             new BsonDocument("$set", new BsonDocument { { "complete", false }, { "wasPdfDownloaded", false } }), cancellationToken: Cancellation);
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Put, "/api/budget/import/" + Ids["{{imported}}"],
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Put, "/api/budget/import/" + Ids["{{imported}}"],
             """{"importDescription":true,"importTasks":false,"budgetNumber":"26-0007"}""", null, Cancellation);
 
         answer.Status.Should().Be(200, answer.Text);
@@ -151,7 +151,7 @@ public sealed partial class BudgetDetailsGoldenTests(AppWithMongo app) : IClassF
             }), cancellationToken: Cancellation);
         }
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Put, "/api/budget/import/" + Ids[open],
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Put, "/api/budget/import/" + Ids[open],
             $$"""{"importDescription":true,"importTasks":true,"budgetNumber":"{{number}}"}""", null, Cancellation);
 
         if (refusal is null)
@@ -176,7 +176,7 @@ public sealed partial class BudgetDetailsGoldenTests(AppWithMongo app) : IClassF
         var body = Bind(item.GetProperty("body").GetString()!);
         var intended = item.GetProperty("intended");
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/task", body, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/task", body, null, Cancellation);
 
         if (intended.GetProperty("message").GetString() is { } message)
         {

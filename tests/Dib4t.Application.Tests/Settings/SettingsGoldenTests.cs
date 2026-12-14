@@ -29,7 +29,7 @@ public sealed class SettingsGoldenTests
 
     [Theory]
     [MemberData(nameof(CreateUserBodies))]
-    public void Create_user_answers_like_the_legacy_code(int index, string body)
+    public void Create_user_answers_as_the_golden_file_expects(int index, string body)
     {
         var expected = SettingsGolden.Case("createUser", index);
 
@@ -60,7 +60,7 @@ public sealed class SettingsGoldenTests
 
     [Theory]
     [MemberData(nameof(EditUserBodies))]
-    public void Edit_user_validates_and_refuses_like_the_legacy_code(int index, string body)
+    public void Edit_user_validates_and_refuses_as_the_golden_file_expects(int index, string body)
     {
         var expected = SettingsGolden.Case("editUser", index);
 
@@ -85,7 +85,7 @@ public sealed class SettingsGoldenTests
 
     [Theory]
     [MemberData(nameof(PricesBodies))]
-    public void Prices_validate_and_convert_like_the_legacy_code(int index, string body)
+    public void Prices_validate_and_convert_as_the_golden_file_expects(int index, string body)
     {
         var expected = SettingsGolden.Case("prices", index);
 
@@ -108,7 +108,7 @@ public sealed class SettingsGoldenTests
 
     [Theory]
     [MemberData(nameof(PrinterBodies))]
-    public void Printer_settings_validate_like_the_legacy_code(int index, string body)
+    public void Printer_settings_validate_as_the_golden_file_expects(int index, string body)
     {
         var expected = SettingsGolden.Case("createPrinter", index);
 
@@ -127,7 +127,7 @@ public sealed class SettingsGoldenTests
 
     [Theory]
     [MemberData(nameof(PrinterUpdates))]
-    public void Printer_ids_are_checked_before_the_body_like_the_legacy_code(int index, string body)
+    public void Printer_ids_are_checked_before_the_body(int index, string body)
     {
         var expected = SettingsGolden.Case("editPrinter", index);
         var id = expected.GetProperty("id").GetString()!;
@@ -139,7 +139,7 @@ public sealed class SettingsGoldenTests
 
     [Theory]
     [MemberData(nameof(PaymentMethodBodies))]
-    public void Payment_methods_validate_like_the_legacy_code(int index, string body)
+    public void Payment_methods_validate_as_the_golden_file_expects(int index, string body)
     {
         var expected = SettingsGolden.Case("createPaymentMethod", index);
 
@@ -168,10 +168,10 @@ public sealed class SettingsGoldenTests
     }
 
     [Fact]
-    public void The_ip_pattern_is_the_one_of_the_legacy_joi() =>
+    public void The_ip_pattern_is_the_one_of_joi() =>
         JoiIp.JavaScriptSource.Should().Be(SettingsGolden.Root.GetProperty("ipPattern").GetString());
 
     [Fact]
-    public void Roles_are_the_legacy_getAllRoles() =>
+    public void Roles_are_the_expected_list() =>
         UserAdministrationService.Roles.Should().Equal(SettingsGolden.Root.GetProperty("roles").EnumerateArray().Select(r => r.GetString()));
 }

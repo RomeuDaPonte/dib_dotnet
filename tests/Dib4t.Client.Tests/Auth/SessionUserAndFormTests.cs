@@ -40,11 +40,11 @@ public sealed class SessionUserAndFormTests
     [InlineData("ana.admin@dib4t.local", "12345", null, null)]
     [InlineData("joão.ção@dib4t.pt", "😀😀a", null, null)]
     [InlineData("\"quoted\"@dib4t.pt", "12345", null, null)]
-    public void Login_form_checks_like_the_legacy_yup_schema(string? email, string? password, string? emailError, string? passwordError) =>
+    public void Login_form_checks_like_the_yup_schema(string? email, string? password, string? emailError, string? passwordError) =>
         new LoginForm { Email = email, Password = password }.Validate().Should().Be(new LoginFormErrors(emailError, passwordError));
 
     [Fact]
-    public void Menu_follows_the_roles_in_the_legacy_order()
+    public void Menu_follows_the_roles_in_order()
     {
         MenuItems.For(["canSeeDefinicoes", "canSeeObras", "canSeeAdjudicacoes", "canSeeHistorico"]).Select(i => i.Label)
             .Should().Equal("Obras", "Adjudicações", "Definições");

@@ -23,8 +23,8 @@ public sealed class LogsEndpointTests(LoggingApp app) : IClassFixture<LoggingApp
     [InlineData("/api/logs/facets")]
     public async Task Only_canSeeDefinicoes(string path)
     {
-        var limited = await LegacyHttp.SendAsync(_limited, HttpMethod.Get, path, null, null, Cancellation);
-        var anonymous = await LegacyHttp.SendAsync(_anonymous, HttpMethod.Get, path, null, null, Cancellation);
+        var limited = await ContractHttp.SendAsync(_limited, HttpMethod.Get, path, null, null, Cancellation);
+        var anonymous = await ContractHttp.SendAsync(_anonymous, HttpMethod.Get, path, null, null, Cancellation);
 
         (limited.Status, limited.Text).Should().Be((401, "Não tem permissão para concluir esta acção."));
         (anonymous.Status, anonymous.Text).Should().Be((401, "Access denied. No token provided."));
@@ -39,7 +39,7 @@ public sealed class LogsEndpointTests(LoggingApp app) : IClassFixture<LoggingApp
     [InlineData("limit=201", "Filtro inválido: limit tem de ser um número de 1 a 200.")]
     public async Task Bad_filters_are_plain_text_400s(string query, string text)
     {
-        var answer = await LegacyHttp.SendAsync(_admin, HttpMethod.Get, "/api/logs?" + query, null, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_admin, HttpMethod.Get, "/api/logs?" + query, null, null, Cancellation);
 
         (answer.Status, answer.ContentType, answer.Text).Should().Be((400, "text/html; charset=utf-8", text));
     }

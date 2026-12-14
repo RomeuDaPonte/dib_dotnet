@@ -43,7 +43,7 @@ public sealed class BcryptPasswordHasherTests
     }
 
     [Fact]
-    public void New_hashes_use_the_legacy_format_and_verify()
+    public void New_hashes_use_the_bcryptjs_format_and_verify()
     {
         var hash = _hasher.Hash("palavra-passe çãé");
 

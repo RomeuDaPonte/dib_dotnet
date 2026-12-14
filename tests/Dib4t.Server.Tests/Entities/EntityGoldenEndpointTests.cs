@@ -49,9 +49,9 @@ public sealed class EntityGoldenEndpointTests(AppWithMongo app) : IClassFixture<
     {
         await Entities().DeleteManyAsync(FilterDefinition<BsonDocument>.Empty, Cancellation);
         var body = Golden.GetProperty("createEntity")[0].GetProperty("body").GetString()!;
-        (await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/entity", body, null, Cancellation)).Status.Should().Be(200);
+        (await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/entity", body, null, Cancellation)).Status.Should().Be(200);
 
-        var again = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/entity",
+        var again = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/entity",
             body.Replace("\"fiscalNumber\":\"509999990\"", "\"fiscalNumber\":{}", StringComparison.Ordinal), null, Cancellation);
 
         (again.Status, again.Text).Should().Be((400, "Nome de entidade já registado"));
@@ -83,7 +83,7 @@ public sealed class EntityGoldenEndpointTests(AppWithMongo app) : IClassFixture<
         var item = Golden.GetProperty("search")[index];
         var body = item.GetProperty("body").GetString()!;
 
-        var answer = await LegacyHttp.SendAsync(_client, HttpMethod.Post, "/api/entity/search", body, null, Cancellation);
+        var answer = await ContractHttp.SendAsync(_client, HttpMethod.Post, "/api/entity/search", body, null, Cancellation);
 
         // "^\k": JavaScript accepts it, MongoDB's PCRE does not, so the legacy query fails as well.
         var fails = item.GetProperty("outcome").GetString() == "500" || body.Contains("\"\\\\k\"", StringComparison.Ordinal);
@@ -91,7 +91,7 @@ public sealed class EntityGoldenEndpointTests(AppWithMongo app) : IClassFixture<
     }
 
     [Fact]
-    public async Task Path_ids_answer_like_the_legacy_casts()
+    public async Task Path_ids_answer_as_the_golden_casts()
     {
         await Entities().DeleteManyAsync(FilterDefinition<BsonDocument>.Empty, Cancellation);
         foreach (var item in Golden.GetProperty("pathIds").EnumerateArray())
@@ -102,7 +102,7 @@ public sealed class EntityGoldenEndpointTests(AppWithMongo app) : IClassFixture<
                 continue; // its own route in both apps
             }
 
-            var (status, _, text) = await LegacyHttp.SendAsync(_client, HttpMethod.Get, "/api/entity/" + id, null, null, Cancellation);
+            var (status, _, text) = await ContractHttp.SendAsync(_client, HttpMethod.Get, "/api/entity/" + id, null, null, Cancellation);
 
             (status, text).Should().Be(item.GetProperty("cast").GetString() == "ok" ? (400, "Entidade não encontrada") : (500, "Something failed."), id);
         }
@@ -121,10 +121,10 @@ public sealed class EntityGoldenEndpointTests(AppWithMongo app) : IClassFixture<
 
             await Entities().ReplaceOneAsync(new BsonDocument("_id", ObjectId.Parse(FixedId)), stored, new ReplaceOptions { IsUpsert = true }, Cancellation);
 
-            var one = await LegacyHttp.SendAsync(_client, HttpMethod.Get, "/api/entity/" + FixedId, null, null, Cancellation);
+            var one = await ContractHttp.SendAsync(_client, HttpMethod.Get, "/api/entity/" + FixedId, null, null, Cancellation);
 
             one.Status.Should().Be(200);
-            LegacyHttp.Normalize(one.Text).Should().Be(LegacyHttp.Normalize(WithoutNulls(item.GetProperty("response")).ToJsonString()));
+            ContractHttp.Normalize(one.Text).Should().Be(ContractHttp.Normalize(WithoutNulls(item.GetProperty("response")).ToJsonString()));
         }
     }
 
@@ -162,7 +162,7 @@ public sealed class EntityGoldenEndpointTests(AppWithMongo app) : IClassFixture<
 
         if (InUiOrder(body))
         {
-            LegacyHttp.Normalize(actual.ToJsonString()).Should().Be(LegacyHttp.Normalize(expected.ToJsonString()), body);
+            ContractHttp.Normalize(actual.ToJsonString()).Should().Be(ContractHttp.Normalize(expected.ToJsonString()), body);
         }
         else
         {
@@ -199,7 +199,7 @@ public sealed class EntityGoldenEndpointTests(AppWithMongo app) : IClassFixture<
     }
 
     private Task<(int Status, string ContentType, string Text)> SendAsync(HttpMethod method, string path, JsonElement item) =>
-        LegacyHttp.SendAsync(_client, method, path, item.GetProperty("body").GetString(), null, Cancellation);
+        ContractHttp.SendAsync(_client, method, path, item.GetProperty("body").GetString(), null, Cancellation);
 
     private IMongoCollection<BsonDocument> Entities() => app.Database.GetCollection<BsonDocument>("entities");
 }

@@ -57,7 +57,7 @@ public sealed class JobDetailsPageTests : IAsyncDisposable
     public async ValueTask DisposeAsync() => await _context.DisposeAsync();
 
     [Fact]
-    public async Task The_header_and_the_costs_show_what_the_legacy_page_shows()
+    public async Task The_header_and_the_costs_show_the_expected_values()
     {
         var page = await RenderAsync();
 
@@ -165,7 +165,7 @@ public sealed class JobDetailsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task A_state_date_is_saved_when_changed_and_a_failure_is_the_legacy_text()
+    public async Task A_state_date_is_saved_when_changed_and_a_failure_is_the_expected_text()
     {
         _jobs.ChangeStatisticsDateAsync(JobId, "approvedEndedInDate", "2026-03-10").Returns(ApiResult.Success(Job(JobStates.Machining)));
         _jobs.ChangeStatisticsDateAsync(JobId, "assemblyEndedInDate", "2026-03-11").Returns(ApiResult.Failure<JobResponse<BudgetResponse>>(HttpStatusCode.BadRequest, "x"));
@@ -218,7 +218,7 @@ public sealed class JobDetailsPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task An_unknown_job_shows_the_legacy_text()
+    public async Task An_unknown_job_shows_the_expected_text()
     {
         _jobs.GetByIdAsync("x").Returns(ApiResult.Failure<JobResponse<BudgetResponse>>(HttpStatusCode.OK, "empty"));
         await _context.Session.GetAuthenticationStateAsync();
