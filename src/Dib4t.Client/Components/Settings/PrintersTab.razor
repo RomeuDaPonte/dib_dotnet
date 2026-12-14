@@ -2,9 +2,35 @@
 @inject ISnackbar Snackbar
 
 @* Legacy settings/printers.jsx: the list (edit on click or the pencil, delete), "Nova Impressora", and the form
-   (Adicionar/Editar Impressora: IP, Porta, Template; Guardar/Atualizar, Cancelar Edição). Two columns from sm. *@
+   (Adicionar/Editar Impressora: IP, Porta, Template; Guardar/Atualizar, Cancelar Edição). Form card on top, list card below, full width, 1rem apart like the tab bar and the panel
+   (a cardless tab in Settings.razor, so the parent .page-stack spaces the two cards). *@
+<MudPaper Elevation="1" Class="settings-panel">
 <MudGrid Spacing="3" Class="settings-grid">
-    <MudItem xs="12" sm="6">
+    <MudItem xs="12">
+        <h3 class="settings-heading">@(_form.Id is null ? "Adicionar Impressora" : "Editar Impressora")</h3>
+        <form novalidate @onsubmit="SubmitAsync" @key="_form">
+            <MudTextField T="string" @bind-Value="_form.Ip" @bind-Value:after="Revalidate" Immediate="true" Label="IP" InputId="printer-ip"
+                          FullWidth="true" Margin="Margin.Normal" Error="@(_errors.Ip is not null)" ErrorText="@_errors.Ip" />
+            <MudTextField T="string" @bind-Value="_form.Port" @bind-Value:after="Revalidate" Immediate="true" Label="Porta" InputId="printer-port"
+                          InputType="InputType.Number" FullWidth="true" Margin="Margin.Normal" Error="@(_errors.Port is not null)" ErrorText="@_errors.Port" />
+            <LabeledSelect TValue="string" Id="printer-template" Label="Template" Value="_form.TemplateName" ValueChanged="TemplateChanged"
+                           Options="PrinterForm.Templates" Placeholder="@string.IsNullOrEmpty(_form.TemplateName)" Error="@_errors.TemplateName" />
+            <div class="settings-form-actions">
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="_saving">
+                    @(_form.Id is null ? "Guardar" : "Atualizar")
+                </MudButton>
+                @if (_form.Id is not null)
+                {
+                    <MudButton Variant="Variant.Text" Color="Color.Secondary" FullWidth="true" OnClick="New">Cancelar Edição</MudButton>
+                }
+            </div>
+        </form>
+    </MudItem>
+</MudGrid>
+</MudPaper>
+<MudPaper Elevation="1" Class="settings-panel">
+<MudGrid Spacing="3" Class="settings-grid">
+    <MudItem xs="12">
         <h3 class="settings-heading">Lista de Impressoras</h3>
         <ul class="settings-list" aria-label="Impressoras">
             @foreach (var printer in _printers)
@@ -26,27 +52,8 @@
             Nova Impressora
         </MudButton>
     </MudItem>
-    <MudItem xs="12" sm="6">
-        <h3 class="settings-heading">@(_form.Id is null ? "Adicionar Impressora" : "Editar Impressora")</h3>
-        <form novalidate @onsubmit="SubmitAsync" @key="_form">
-            <MudTextField T="string" @bind-Value="_form.Ip" @bind-Value:after="Revalidate" Immediate="true" Label="IP" InputId="printer-ip"
-                          FullWidth="true" Margin="Margin.Normal" Error="@(_errors.Ip is not null)" ErrorText="@_errors.Ip" />
-            <MudTextField T="string" @bind-Value="_form.Port" @bind-Value:after="Revalidate" Immediate="true" Label="Porta" InputId="printer-port"
-                          InputType="InputType.Number" FullWidth="true" Margin="Margin.Normal" Error="@(_errors.Port is not null)" ErrorText="@_errors.Port" />
-            <LabeledSelect TValue="string" Id="printer-template" Label="Template" Value="_form.TemplateName" ValueChanged="TemplateChanged"
-                           Options="PrinterForm.Templates" Placeholder="@string.IsNullOrEmpty(_form.TemplateName)" Error="@_errors.TemplateName" />
-            <div class="settings-form-actions">
-                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="_saving">
-                    @(_form.Id is null ? "Guardar" : "Atualizar")
-                </MudButton>
-                @if (_form.Id is not null)
-                {
-                    <MudButton Variant="Variant.Text" Color="Color.Secondary" FullWidth="true" OnClick="New">Cancelar Edição</MudButton>
-                }
-            </div>
-        </form>
-    </MudItem>
 </MudGrid>
+</MudPaper>
 
 @code {
     private List<PrinterSettingsResponse> _printers = [];
