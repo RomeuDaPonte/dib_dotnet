@@ -6,24 +6,35 @@
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
 @inject TimeProvider Time
+@implements IDisposable
 
 @* Legacy components/budgets/*: "Novo orçamento", the search box ("Filtrar", Enter = server search, empty = the
-   list again), the table (latest revision of each number, server order until a column is sorted), revisions per row
+   list again; new: also searched while typing, 500 ms debounce, more than 2 characters), the table (latest revision of each number, server order until a column is sorted), revisions per row
    (red arrow when revision > 0), copy path, edit, the options menu, the "contem obra" icon, pager 5/10/25 (25),
    dense switch (on). The table scrolls inside its own container (§8.4 rule 5). *@
-<MudPaper Elevation="1" Class="budgets-new">
+@* The head card, like the entities toolbar: "Filtrar" top left, "Novo orçamento" in the center. *@
+<MudPaper Elevation="1" Class="settings-toolbar budgets-new">
+    <MudTextField T="string" Value="_search" ValueChanged="SearchChanged" Immediate="true" Label="Filtrar" InputId="budgets-filter" OnKeyDown="SearchKeyDown"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Normal" Class="settings-filter" />
     <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.TwoTone.Description" Size="Size.Large" OnClick="OpenNew"
                Class="budgets-new-button">Novo orçamento</MudButton>
 </MudPaper>
 
 <MudPaper Elevation="1" Class="settings budgets">
-    <div class="settings-toolbar">
-        <MudTextField T="string" @bind-Value="_search" Immediate="true" Label="Filtrar" InputId="budgets-filter" OnKeyDown="SearchKeyDown"
-                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Normal" Class="settings-filter" />
+    @* Loading (first load or a server search): a bar over the table, in a slot of fixed height so the rows never jump;
+       the rows shown so far stay until the answer. *@
+    <div class="budgets-progress">
+        @if (IsLoading)
+        {
+            <MudProgressLinear Color="Color.Primary" Indeterminate="true" aria-label="A carregar orçamentos" />
+        }
     </div>
     <MudTable @ref="_table" T="BudgetListItemResponse" Items="_rows" Dense="_dense" Hover="true" HorizontalScrollbar="true" Elevation="0"
               RowsPerPage="_rowsPerPage" @bind-CurrentPage="_page" Breakpoint="Breakpoint.None" Class="settings-table budgets-table"
-              aria-label="Orçamentos" Loading="_loading">
+              aria-label="Orçamentos" aria-busy="@(IsLoading ? "true" : "false")" Loading="IsLoading">
+        <LoadingContent>
+            <span class="budgets-loading" role="status">A carregar orçamentos…</span>
+        </LoadingContent>
         <HeaderContent>
             <MudTh><MudTableSortLabel T="BudgetListItemResponse" SortBy="b => b.WasPdfDownloaded"><span class="visually-hidden">PDF</span></MudTableSortLabel></MudTh>
             <MudTh><MudTableSortLabel T="BudgetListItemResponse" SortBy="b => EntityList.SortKey(b.BudgetNumber)">Nº</MudTableSortLabel></MudTh>
@@ -36,22 +47,24 @@
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="PDF" Class="budgets-icon-cell">
-                @if (!context.WasPdfDownloaded)
-                {
-                    <MudTooltip Text="Incompleto"><MudIcon Icon="@Icons.Material.TwoTone.Warning" Class="budgets-incomplete" aria-label="Incompleto" /></MudTooltip>
-                }
+                @* The row's icons share this first column, from its left edge: the revisions arrow, then the warning
+                   triangle. A lone arrow and a lone triangle stand at the same distance from the left, one above the other. *@
+                <span class="budgets-cell-row">
+                    @if (context.Revision > 0)
+                    {
+                        <MudTooltip Text="revisões">
+                            <MudIconButton Icon="@(IsOpen(context) ? Icons.Material.Filled.KeyboardArrowUp : Icons.Material.Filled.KeyboardArrowDown)"
+                                           Class="budgets-revisions-toggle" aria-label="@($"Revisões de {context.BudgetNumber}")"
+                                           aria-expanded="@(IsOpen(context) ? "true" : "false")" OnClick="() => ToggleRevisionsAsync(context)" />
+                        </MudTooltip>
+                    }
+                    @if (!context.WasPdfDownloaded)
+                    {
+                        <MudTooltip Text="Incompleto"><MudIcon Icon="@Icons.Material.TwoTone.Warning" Class="budgets-incomplete" aria-label="Incompleto" /></MudTooltip>
+                    }
+                </span>
             </MudTd>
-            <MudTd DataLabel="Nº" Class="budgets-number">
-                @if (context.Revision > 0)
-                {
-                    <MudTooltip Text="revisões">
-                        <MudIconButton Icon="@(IsOpen(context) ? Icons.Material.Filled.KeyboardArrowUp : Icons.Material.Filled.KeyboardArrowDown)"
-                                       Size="Size.Small" Class="budgets-revisions-toggle" aria-label="@($"Revisões de {context.BudgetNumber}")"
-                                       aria-expanded="@(IsOpen(context) ? "true" : "false")" OnClick="() => ToggleRevisionsAsync(context)" />
-                    </MudTooltip>
-                }
-                @context.BudgetNumber
-            </MudTd>
+            <MudTd DataLabel="Nº" Class="budgets-number">@context.BudgetNumber</MudTd>
             <MudTd DataLabel="Cliente" Class="settings-wrap">@context.ClientName</MudTd>
             <MudTd DataLabel="Descritivo" Class="settings-wrap">@context.Descriptive</MudTd>
             <MudTd DataLabel="Responsável" Class="settings-wrap">@context.PersonInCharge</MudTd>
@@ -132,9 +145,14 @@
     private List<BudgetListItemResponse> _rows = [];
     private List<BudgetListItemResponse> _persisted = [];
     private MudTable<BudgetListItemResponse>? _table;
+    private static readonly TimeSpan SearchDebounce = TimeSpan.FromMilliseconds(500);
+
     private string? _search;
+    private CancellationTokenSource? _debounce;
+    private int _searchVersion;
     private bool _dense = true;
-    private bool _loading = true;
+    private bool _initialLoad = true;
+    private bool _searching;
     private int _page;
     private int _rowsPerPage = 25;
     private BudgetForm? _form;
@@ -145,6 +163,9 @@
     [Parameter]
     public TimeZoneInfo Zone { get; set; } = TimeZoneInfo.Local;
 
+    /// <summary>The table's loading state: the first load of the list, or a server search waiting for its answer.</summary>
+    private bool IsLoading => _initialLoad || _searching;
+
     private string PageInfo => _rows.Count == 0 ? "0-0 of 0" : $"{(_page * _rowsPerPage) + 1}-{Math.Min((_page + 1) * _rowsPerPage, _rows.Count)} of {_rows.Count}";
 
     protected override async Task OnInitializedAsync()
@@ -153,14 +174,17 @@
         if (result.IsSuccess)
         {
             _persisted = [.. result.Value!];
-            _rows = [.. _persisted];
+            if (string.IsNullOrEmpty(_search))
+            {
+                _rows = [.. _persisted]; // a search typed while the list was loading keeps its rows
+            }
         }
         else if (!result.IsUnexpected)
         {
             Snackbar.Add(result.ErrorText!, Severity.Error);
         }
 
-        _loading = false;
+        _initialLoad = false;
     }
 
     private RenderFragment Actions(BudgetActions row) =>
@@ -195,7 +219,34 @@
 
     private void OpenNew() => _form = BudgetForm.New(Session.User?.Id ?? string.Empty);
 
-    /// <summary>Legacy <c>handleKeyPress</c>: Enter searches; an empty text shows the list as first loaded.</summary>
+    /// <summary>
+    /// Search while typing: 500 ms after the last keystroke, a text of more than 2 characters is searched on the server,
+    /// and an emptied box shows the list again; 1–2 characters change nothing (Enter still searches them).
+    /// </summary>
+    private async Task SearchChanged(string? text)
+    {
+        _search = text;
+        _debounce?.Cancel();
+        var length = text?.Length ?? 0;
+        if (length is > 0 and <= 2)
+        {
+            return;
+        }
+
+        var debounce = _debounce = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(SearchDebounce, Time, debounce.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await SearchAsync();
+    }
+
+    /// <summary>Legacy <c>handleKeyPress</c>: Enter searches at once; an empty text shows the list as first loaded.</summary>
     private async Task SearchKeyDown(KeyboardEventArgs args)
     {
         if (args.Key != "Enter")
@@ -203,20 +254,39 @@
             return;
         }
 
+        _debounce?.Cancel();
+        await SearchAsync();
+    }
+
+    /// <summary>Searches the box's text; only the latest search's answer is shown (an older one arriving late is dropped).</summary>
+    private async Task SearchAsync()
+    {
+        var search = ++_searchVersion;
         _page = 0;
         if (string.IsNullOrEmpty(_search))
         {
             _rows = [.. _persisted];
+            _searching = false;
             return;
         }
 
+        _searching = true;
+        StateHasChanged();
         var result = await BudgetApi.SearchAsync(_search);
+        if (search != _searchVersion)
+        {
+            return; // a newer search (or the emptied box) owns the list and the loading state
+        }
+
+        _searching = false;
         _rows = result.IsSuccess ? [.. result.Value!] : [];
         if (!result.IsSuccess && !result.IsUnexpected)
         {
             Snackbar.Add(result.ErrorText!, Severity.Warning); // legacy: an empty list only (console.error)
         }
     }
+
+    public void Dispose() => _debounce?.Cancel();
 
     /// <summary>Legacy <c>toggleColapse</c>: the revisions are read again each time the row opens.</summary>
     private async Task ToggleRevisionsAsync(BudgetListItemResponse row)

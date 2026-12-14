@@ -11,6 +11,7 @@ using Dib4t.SharedKernel;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using MudBlazor;
 using NSubstitute;
 
@@ -117,6 +118,63 @@ public sealed class BudgetsPageTests : IAsyncDisposable
         await SearchAsync(table, string.Empty);
         Numbers(table).Should().Equal("26-0003", "26-0002", "26-0001");
         await _budgets.DidNotReceive().SearchAsync(string.Empty);
+    }
+
+    [Fact]
+    public async Task Typing_more_than_2_characters_searches_500_ms_after_the_last_keystroke()
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 7, 31, 23, 30, 0, TimeSpan.Zero));
+        _context.Services.AddSingleton<TimeProvider>(time);
+        _budgets.SearchAsync("cor").Returns(ApiResult.Success<IReadOnlyList<BudgetListItemResponse>>([Row("b2", "26-0002", "Cortiças Reunidas")]));
+        var table = await RenderTableAsync();
+
+        var typedCo = TypeAsync(table, "co");
+        time.Advance(TimeSpan.FromSeconds(1));
+        await typedCo;
+        await _budgets.DidNotReceive().SearchAsync(Arg.Any<string>());
+
+        var typedC = TypeAsync(table, "c");
+        var typedCor = TypeAsync(table, "cor");
+        time.Advance(TimeSpan.FromMilliseconds(499));
+        await _budgets.DidNotReceive().SearchAsync(Arg.Any<string>());
+        time.Advance(TimeSpan.FromMilliseconds(1));
+        await typedCor;
+        await typedC;
+        table.WaitForAssertion(() => Numbers(table).Should().Equal("26-0002"));
+        await _budgets.Received(1).SearchAsync("cor");
+
+        var emptied = TypeAsync(table, string.Empty);
+        time.Advance(TimeSpan.FromMilliseconds(500));
+        await emptied;
+        table.WaitForAssertion(() => Numbers(table).Should().Equal("26-0003", "26-0002", "26-0001"));
+        await _budgets.Received(1).SearchAsync(Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task The_table_shows_a_loading_state_on_the_first_load_and_while_a_search_waits()
+    {
+        var list = new TaskCompletionSource<ApiResult<IReadOnlyList<BudgetListItemResponse>>>();
+        _budgets.ListAsync().Returns(list.Task);
+        var search = new TaskCompletionSource<ApiResult<IReadOnlyList<BudgetListItemResponse>>>();
+        _budgets.SearchAsync("corti").Returns(search.Task);
+        var table = await RenderTableAsync();
+
+        table.Find(".budgets-table").GetAttribute("aria-busy").Should().Be("true");
+        table.Markup.Should().Contain("A carregar orçamentos…"); table.FindAll(".budgets-progress .mud-progress-linear").Should().ContainSingle();
+
+        list.SetResult(ApiResult.Success<IReadOnlyList<BudgetListItemResponse>>([Row("b1", "26-0001", "Metalúrgica do Ave")]));
+        table.WaitForAssertion(() => table.Find(".budgets-table").GetAttribute("aria-busy").Should().Be("false"));
+        table.FindAll(".budgets-progress .mud-progress-linear").Should().BeEmpty();
+
+        var searched = SearchAsync(table, "corti");
+        table.WaitForAssertion(() => table.Find(".budgets-table").GetAttribute("aria-busy").Should().Be("true"));
+        Numbers(table).Should().Equal(["26-0001"], "the rows stay until the answer");
+        table.FindAll(".budgets-progress .mud-progress-linear").Should().ContainSingle();
+
+        search.SetResult(ApiResult.Success<IReadOnlyList<BudgetListItemResponse>>([Row("b2", "26-0002", "Cortiças Reunidas")]));
+        await searched;
+        table.WaitForAssertion(() => table.Find(".budgets-table").GetAttribute("aria-busy").Should().Be("false"));
+        Numbers(table).Should().Equal("26-0002");
     }
 
     [Fact]
@@ -420,6 +478,10 @@ public sealed class BudgetsPageTests : IAsyncDisposable
         await table.Find("#budgets-filter").InputAsync(new ChangeEventArgs { Value = text });
         await table.Find("#budgets-filter").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
     }
+
+    /// <summary>Types the text without waiting for the debounce: the task ends once the debounced handler has run.</summary>
+    private static Task TypeAsync(IRenderedComponent<BudgetsTable> table, string text) =>
+        table.InvokeAsync(() => table.Find("#budgets-filter").InputAsync(new ChangeEventArgs { Value = text }));
 
     private async Task MenuAsync(IRenderedComponent<BudgetsTable> table, string menu, string item)
     {

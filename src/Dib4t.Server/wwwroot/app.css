@@ -1207,12 +1207,53 @@ body {
   white-space: nowrap;
 }
 
-.budgets-new {
-  display: flex;
-  justify-content: center;
+/* The head card: "Filtrar" on the left, "Novo orçamento" in the center of the card (equal side columns keep it
+   centered whatever the filter's width); stacked on phones, the button still centered. */
+.budgets-new.settings-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   min-height: 6rem;
   margin-bottom: 1rem;
+}
+
+.budgets-new .settings-filter {
+  grid-column: 1;
+  justify-self: start;
+  width: 100%;
+}
+
+.budgets-new .budgets-new-button {
+  grid-column: 2;
+}
+
+/* The loading bar's slot over the table: always this high, so the rows never move when the bar comes or goes. */
+.budgets-progress {
+  height: 4px;
+  overflow: hidden;
+}
+
+/* Shown in the table body while the list loads with no rows yet (the bar over the table shows every load). */
+.budgets-loading {
+  display: block;
+  padding: 1rem;
+  text-align: center;
+  color: var(--mud-palette-text-secondary);
+}
+
+@media (max-width: 30em) {
+  .budgets-new.settings-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .budgets-new .settings-filter,
+  .budgets-new .budgets-new-button {
+    grid-column: 1;
+  }
+
+  .budgets-new .budgets-new-button {
+    justify-self: center;
+  }
 }
 
 .budgets-new-button .mud-button-label {
@@ -1236,21 +1277,48 @@ body {
   min-width: 52rem;
 }
 
+/* The icons column: from its left edge, the revisions arrow then the warning triangle, both 24px glyphs with no
+   padding, so a lone arrow and a lone triangle stand at the same distance from the left. Wide enough for both. */
 .budgets-icon-cell {
-  width: 2em;
+  width: 3.5em;
 }
 
 .budgets-number {
   white-space: nowrap;
 }
 
+/* A block flex row (no text baseline, no line-box strut): the icons centered on one vertical line. */
+.budgets-cell-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.5rem;
+}
+
+.budgets-table .mud-table-cell.budgets-icon-cell,
+.budgets-table .mud-table-cell.budgets-number {
+  vertical-align: middle;
+}
+
+.budgets-cell-row .mud-tooltip-root {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The arrow button keeps no padding, so its glyph starts at the cell's edge like the triangle's (24px each). */
+.budgets-revisions-toggle.mud-icon-button {
+  padding: 0;
+}
+
+.budgets-revisions-toggle.mud-icon-button .mud-icon-root {
+  font-size: 1.5rem;
+}
 /* Legacy: the warning icon in yellow, the revisions arrow in red, the "contem obra" icon in light green. */
 .budgets-incomplete {
   color: yellow;
 }
 
 .budgets-revisions-toggle.mud-icon-button {
-  margin-right: 0.5em;
   color: red;
 }
 
