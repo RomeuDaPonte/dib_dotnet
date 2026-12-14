@@ -1,5 +1,10 @@
 # Legacy API characterization fixtures (golden files)
 
+> **The new app's expected results** (decided 2026-12-14, PLAN.md §11). This file was first recorded from the legacy code,
+> as described below. The tests no longer compare with the legacy app: when a behavior of the new app changes on purpose,
+> edit the expected values here in the same change. `tools/legacy` now writes its recordings to
+> `TestResults/legacy-recordings/`, for reference only; they never replace these files.
+
 Recorded from the **unchanged legacy back-end** (Node 16, `mongo:4.1.4`, `NODE_ENV` unset) by
 `tools/legacy/characterize.cs`. These files are the contract for the new API's characterization tests (PLAN.md §11.2):
 replay each request against the new app (on its own `mongo:9.0.8`), apply the same normalization, and compare the

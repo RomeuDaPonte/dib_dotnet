@@ -11,7 +11,7 @@ using MongoDB.Bson.Serialization;
 
 namespace Dib4t.Infrastructure.Tests.Pdf;
 
-/// <summary>Reads the PDF golden files (tests/fixtures/legacy/pdf-layout) and builds the same canonical page text as the generator.</summary>
+/// <summary>Reads the PDF golden files (tests/fixtures/golden/pdf-layout) and builds the same canonical page text as the generator.</summary>
 internal static class PdfGolden
 {
     private static readonly Lazy<JsonElement> LayoutsFile = new(() => Load("layouts.json"));

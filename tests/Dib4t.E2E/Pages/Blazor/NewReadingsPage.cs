@@ -18,7 +18,7 @@ public sealed class NewReadingsPage(IPage page) : IReadingsPage
     public ILocator State => page.Locator("[data-testid=readings-state]");
 }
 
-/// <summary>The readings page in either UI.</summary>
+/// <summary>The readings page.</summary>
 public interface IReadingsPage
 {
     /// <summary>Opens the page; the field is there (and focused: both autofocus it).</summary>

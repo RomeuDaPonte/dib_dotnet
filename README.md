@@ -17,17 +17,19 @@ dotnet run --project src/Dib4t.Server    # http://localhost:3010
 
 Unit, integration and E2E suites separately: `tests/unit.slnf`, `tests/integration.slnf`, `tests/e2e.slnf`.
 
-The E2E suite (`tests/Dib4t.E2E`) starts the unchanged legacy app itself (`tools/legacy/legacy.sh`, own DB volume
-`dib4t-legacy-e2e`) and the new app on a Testcontainers `mongo:9.0.8`, and loads the same seed backup into both.
-The legacy ports (3000/3001/27017) must be free: stop a running legacy app with `tools/legacy/legacy.sh down`, or set
-`DIB4T_E2E_REUSE_LEGACY=1` to use it (its database is replaced by the seed). `DIB4T_E2E_HEADED=1` shows the browser;
+The golden files (`tests/fixtures/golden`) are the new app's expected results. They were first recorded from the legacy
+code, but the tests no longer compare with it: a deliberate behavior change edits them in the same change (PLAN.md §11,
+item 2). `tests/fixtures/legacy` keeps only legacy inputs (the anonymized production backup, the data-shape inventory).
+
+The E2E suite (`tests/Dib4t.E2E`) starts the new app on a Testcontainers `mongo:9.0.8` and loads the seed backup
+into it; it does not run or compare with the legacy app (PLAN.md §11, item 7). `DIB4T_E2E_HEADED=1` shows the browser;
 traces of failed tests go to `TestResults/e2e-artifacts/`.
 
 `dotnet run` in Development uses the database of `docker-compose.dev.yml` (`dib4t-db`, `localhost:27018`). Load a
 legacy backup into it with `curl -H 'Content-Type: application/octet-stream' --data-binary @<file>.dibbak
 http://localhost:3010/api/database/restore` (open outside Production until the auth step).
 
-Screenshots for the UAT review, both apps on the same seed side by side: `DIB4T_UAT_GALLERY=1 dotnet test --project
+Screenshots for the UAT review, every page at three sizes: `DIB4T_UAT_GALLERY=1 dotnet test --project
 tests/Dib4t.E2E --filter-class '*UatGalleryTests'` → `TestResults/uat-gallery/index.html` (about 5 min).
 
 Logging overhead check (PLAN.md §3.3, C11): `DIB4T_PERF=1 dotnet test --project tests/Dib4t.E2E --filter-class

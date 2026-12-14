@@ -1,5 +1,10 @@
 # Job label print golden file (from the legacy code)
 
+> **The new app's expected results** (decided 2026-12-14, PLAN.md §11). This file was first recorded from the legacy code,
+> as described below. The tests no longer compare with the legacy app: when a behavior of the new app changes on purpose,
+> edit the expected values here in the same change. `tools/legacy` now writes its recordings to
+> `TestResults/legacy-recordings/`, for reference only; they never replace these files.
+
 The contract of "Imprimir etiquetas" (`POST /api/job/print/:budgetId`, PLAN.md §5, §6, Phase 4 step 4), **derived
 from the legacy code by running it**, offline.
 

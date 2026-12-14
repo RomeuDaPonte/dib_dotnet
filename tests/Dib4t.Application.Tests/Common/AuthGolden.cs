@@ -3,7 +3,7 @@ using Dib4t.Tests.Common;
 
 namespace Dib4t.Application.Tests.Common;
 
-/// <summary><c>tests/fixtures/legacy/auth/auth-golden.json</c>: what the legacy code answers (tools/legacy/auth-golden.js).</summary>
+/// <summary><c>tests/fixtures/golden/auth/auth-golden.json</c>: the expected answers (first recorded from the legacy code).</summary>
 internal static class AuthGolden
 {
     private static readonly Lazy<JsonElement> Root = new(() => JsonElement.Parse(File.ReadAllText(Fixtures.AuthGolden)));

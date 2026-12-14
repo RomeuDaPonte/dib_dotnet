@@ -4,12 +4,12 @@
 // Nothing is started: no database, no network, no legacy server, no SSH, no printer (ssh2-promise and telnet-client
 // are replaced by recorders before any legacy module loads, so the NAS and the printers are never contacted).
 //
-//   node tools/legacy/job-golden.js [outDir]      (default tests/fixtures/legacy/jobs)
+//   node tools/legacy/job-golden.js [outDir]      (default TestResults/legacy-recordings/jobs)
 //
 // Runs, from ../back-end (DIB4T_LEGACY_ROOT), unchanged:
 //   - the Express handler of POST / of routes/job.js, verbatim, with a recording `res` and express-async-errors'
 //     behavior (a thrown error is a 500 by Express), NODE_ENV unset (the production NAS/label part is the subject of
-//     tests/fixtures/legacy/ssh, recorded by ssh-golden.js);
+//     TestResults/legacy-recordings/ssh, recorded by ssh-golden.js);
 //   - validations/jobValidation.js (Joi 14.3.1, joi-objectid) through it;
 //   - models/job.js (setNewStatistics) and models/budget.js (createJob) with Mongoose 5.13's casts, `validate()` and
 //     `$__delta()` / `toObject()` (what `save()` would send);
@@ -31,7 +31,7 @@ const Module = require("module");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const BACKEND = path.resolve(process.env.DIB4T_LEGACY_ROOT || path.join(REPO_ROOT, ".."), "back-end");
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/jobs"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/jobs"));
 
 // ---------------------------------------------------------------- fixed clock (before any legacy require)
 const NOW = Date.parse("2026-03-15T10:20:30.123Z");

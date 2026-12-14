@@ -1,5 +1,10 @@
 # Settings contract golden file (legacy code answers)
 
+> **The new app's expected results** (decided 2026-12-14, PLAN.md §11). This file was first recorded from the legacy code,
+> as described below. The tests no longer compare with the legacy app: when a behavior of the new app changes on purpose,
+> edit the expected values here in the same change. `tools/legacy` now writes its recordings to
+> `TestResults/legacy-recordings/`, for reference only; they never replace these files.
+
 `settings-golden.json` is written by `tools/legacy/settings-golden.js` (`tools/legacy/legacy.sh settings-golden`). It
 runs the **unchanged** legacy code from `../back-end` in Node 16; nothing is started (no database, no server, no
 network): Joi 14.3.1 validations, then the Mongoose 5.13 models built or hydrated in memory, validated with

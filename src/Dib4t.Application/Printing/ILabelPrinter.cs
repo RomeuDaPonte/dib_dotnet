@@ -21,7 +21,7 @@ public interface ILabelPrinter
 
 /// <summary>
 /// The label templates of legacy <c>getTemplateData</c> (checked against the legacy code:
-/// <c>tests/fixtures/legacy/jobs/job-golden.json</c> "labels"). Both start with ESC (U+001B), <c>ESC i a 3</c>, which
+/// <c>tests/fixtures/golden/jobs/job-golden.json</c> "labels"). Both start with ESC (U+001B), <c>ESC i a 3</c>, which
 /// switches the printer to template mode; the <c>producao</c> one keeps the source's line break and indentation
 /// around it. The values are written as they are (a comma inside a name is not escaped, as legacy).
 /// </summary>

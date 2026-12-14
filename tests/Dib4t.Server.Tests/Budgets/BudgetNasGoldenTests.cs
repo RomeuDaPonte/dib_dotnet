@@ -16,13 +16,13 @@ namespace Dib4t.Server.Tests.Budgets;
 /// <summary>
 /// The NAS folder steps of the budget routes, end to end (PLAN.md §5, §5.1): the app in <b>Production</b> with SSH
 /// on, pointed at the fake NAS (never the real one), replays the budget scenarios of
-/// <c>tests/fixtures/legacy/ssh/ssh-commands.json</c> (<c>tools/legacy/ssh-golden.js</c>, same requests, same clock)
+/// <c>tests/fixtures/golden/ssh/ssh-commands.json</c> (<c>tools/legacy/ssh-golden.js</c>, same requests, same clock)
 /// and must give the legacy statuses, the same <c>ops</c> in the same order and the same folder tree, except for the
 /// decided fixes D6, D20 and D21 (each stated below). The job scenarios are Phase 4.
 /// </summary>
 public sealed class BudgetNasGoldenTests(AppWithNas app) : IClassFixture<AppWithNas>
 {
-    private static readonly JsonElement Golden = JsonElement.Parse(File.ReadAllText(Path.Combine(Fixtures.Root, "legacy", "ssh", "ssh-commands.json")));
+    private static readonly JsonElement Golden = JsonElement.Parse(File.ReadAllText(Path.Combine(Fixtures.Root, "golden", "ssh", "ssh-commands.json")));
 
     private readonly HttpClient _client = app.CreateClient(TestUser.Admin);
 

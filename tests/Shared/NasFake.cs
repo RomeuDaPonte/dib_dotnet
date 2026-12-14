@@ -15,7 +15,7 @@ public sealed class NasFake : IAsyncLifetime
     public const string UserName = "webapp";
     public const string Password = "fake-nas-password";
 
-    /// <summary>The SSH user's home, as in <c>tests/fixtures/legacy/ssh</c> (relative paths resolve here).</summary>
+    /// <summary>The SSH user's home, as in <c>tests/fixtures/golden/ssh</c> (relative paths resolve here).</summary>
     public const string Home = "/home/ssh-user";
 
     private const string CommandLog = "/var/log/nas/commands";

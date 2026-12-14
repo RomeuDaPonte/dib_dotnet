@@ -48,7 +48,7 @@ public sealed class NewJobDetailsPage(IPage page) : IJobDetailsPage
     internal static string Normalize(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }
 
-/// <summary>The job details page in either UI.</summary>
+/// <summary>The job details page.</summary>
 public interface IJobDetailsPage
 {
     Task GotoAsync(string jobId);

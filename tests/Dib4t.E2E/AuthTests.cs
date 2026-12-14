@@ -1,6 +1,5 @@
 using Dib4t.E2E.Harness;
 using Dib4t.E2E.Pages.Blazor;
-using Dib4t.E2E.Pages.Legacy;
 using Microsoft.Playwright;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -9,54 +8,50 @@ namespace Dib4t.E2E;
 
 /// <summary>
 /// Login and logout (PLAN.md §4.6, §10 Phase 1 auth step), on the seed backup's users and their imported passwords.
-/// The login form answers are compared with the legacy UI (§11.7).
 /// </summary>
 public sealed class AuthTests(E2EHarness harness) : E2ETest(harness)
 {
-    /// <summary>Seed user with six menu roles and null role elements (tools/legacy/dibbak.cs anonymize password).</summary>
-    private const string FixtureUser = "utilizador02@dib4t.local";
-    private const string FixturePassword = "dib4t-dev";
+    /// <summary>The menu entries in display order, each with the role that shows it.</summary>
+    private static readonly (string Label, string Role)[] Menu =
+    [
+        ("Dashboard", "canSeeDashboard"), ("Orçamentos", "canSeeOrcamentos"), ("Obras", "canSeeObras"),
+        ("Adjudicações", "canSeeAdjudicacoes"), ("Entidades", "canSeeEntidades"), ("Leituras", "canSeeLeituras"),
+        ("Definições", "canSeeDefinicoes"),
+    ];
 
     private BsonDocument SeedUser => Harness.Seed.ToSnapshot().Collections["users"].Single(u => u["email"] == FixtureUser);
 
     [Fact]
-    public async Task A_user_of_the_imported_backup_signs_in_and_sees_the_same_menu_as_in_the_legacy_app()
+    public async Task A_user_of_the_imported_backup_signs_in_and_sees_the_menu_of_their_roles()
     {
-        var newSession = await OpenAsync(Harness.New);
-        var legacySession = await OpenAsync(Harness.Legacy);
-        var login = new NewLoginPage(newSession.Page);
-        var legacyLogin = new LegacyLoginPage(legacySession.Page);
+        var session = await OpenAsync();
+        var login = new NewLoginPage(session.Page);
+        var roles = SeedUser["roles"].AsBsonArray.Where(r => r.IsString).Select(r => r.AsString).ToHashSet(StringComparer.Ordinal);
 
         await login.GotoAsync();
         (await login.Heading.InnerTextAsync()).Should().Be("Sign in");
         var shell = await login.LoginAsync(FixtureUser, FixturePassword);
-        await legacyLogin.GotoAsync();
-        var legacyShell = await legacyLogin.LoginAsync(FixtureUser, FixturePassword);
 
         (await shell.UserName.InnerTextAsync()).Should().Be(SeedUser["name"].AsString);
-        (await shell.MenuItemsAsync()).Should().Equal(await legacyShell.MenuItemsAsync());
-        (await newSession.Page.EvaluateAsync<string?>("localStorage.getItem('token')")).Should().NotBeNullOrEmpty("the login is kept in localStorage (§4.6)");
-        newSession.Errors.Should().BeEmpty();
+        (await shell.MenuItemsAsync()).Should().Equal(Menu.Where(m => roles.Contains(m.Role)).Select(m => m.Label))
+            .And.Contain("Orçamentos").And.Contain("Definições");
+        (await session.Page.EvaluateAsync<string?>("localStorage.getItem('token')")).Should().NotBeNullOrEmpty("the login is kept in localStorage (§4.6)");
+        session.Errors.Should().BeEmpty();
     }
 
     [Theory]
     [InlineData(FixtureUser, "wrong-pass", "Password incorreta!")]
     [InlineData("nobody@dib4t.local", FixturePassword, "Invalid email or password.")]
-    public async Task A_rejected_login_shows_the_same_message_as_the_legacy_app(string email, string password, string message)
+    public async Task A_rejected_login_shows_its_message_and_stays_on_the_login_page(string email, string password, string message)
     {
-        var newSession = await OpenAsync(Harness.New);
-        var legacySession = await OpenAsync(Harness.Legacy);
-        var login = new NewLoginPage(newSession.Page);
-        var legacyLogin = new LegacyLoginPage(legacySession.Page);
+        var session = await OpenAsync();
+        var login = new NewLoginPage(session.Page);
 
         await login.GotoAsync();
         await login.SubmitAsync(email, password);
-        await legacyLogin.GotoAsync();
-        await legacyLogin.SubmitAsync(email, password);
 
         (await login.Notification.InnerTextAsync()).Should().Be(message);
-        (await legacyLogin.Notification.InnerTextAsync()).Should().Be(message);
-        newSession.Page.Url.Should().Be(Harness.New.UiBaseUrl.ToString(), "a rejected login stays on the login page");
+        session.Page.Url.Should().Be(Harness.New.UiBaseUrl.ToString(), "a rejected login stays on the login page");
     }
 
     [Fact]
@@ -98,7 +93,7 @@ public sealed class AuthTests(E2EHarness harness) : E2ETest(harness)
     [Fact]
     public async Task Logout_ends_the_session_in_every_tab()
     {
-        var session = await OpenAsync(Harness.New);
+        var session = await OpenAsync();
         await new NewLoginPage(session.Page).GotoAsync();
         var shell = await new NewLoginPage(session.Page).LoginAsync(FixtureUser, FixturePassword);
         var otherTab = await session.Context.NewPageAsync();
@@ -119,7 +114,7 @@ public sealed class AuthTests(E2EHarness harness) : E2ETest(harness)
     [Fact]
     public async Task A_removed_role_disappears_without_a_new_login()
     {
-        var session = await OpenAsync(Harness.New);
+        var session = await OpenAsync();
         await new NewLoginPage(session.Page).GotoAsync();
         var shell = await new NewLoginPage(session.Page).LoginAsync(FixtureUser, FixturePassword);
         (await shell.MenuItemsAsync()).Should().Contain("Definições");

@@ -15,7 +15,7 @@
 // is read through the legacy app's own backup endpoint (GET /api/database/backup): raw BSON, exact
 // types, no side effects on the data.
 //
-// Output is NORMALIZED so a re-run gives identical files (see tests/fixtures/legacy/characterization/README.md):
+// Output is NORMALIZED so a re-run gives identical files (see TestResults/legacy-recordings/characterization/README.md):
 // ObjectIds → {{collection:n}} / {{oid:n}}, run-time dates → {{now}}, the current year → {{yyyy}}/{{yy}},
 // JWTs → {{jwt}} (+ decoded payload), bcrypt hashes → {{bcrypt}}, PDF/backup bodies → summaries.
 //
@@ -24,7 +24,7 @@
 // D5) is never called with that input.
 //
 // Env: LEGACY_API (default http://localhost:3001/api), LEGACY_TOKEN (settings-capable JWT, required),
-//      CHARACTERIZATION_OUT (default tests/fixtures/legacy/characterization).
+//      CHARACTERIZATION_OUT (default TestResults/legacy-recordings/characterization).
 
 using System.Globalization;
 using System.IO.Compression;
@@ -42,7 +42,7 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 var api = (Environment.GetEnvironmentVariable("LEGACY_API") ?? "http://localhost:3001/api").TrimEnd('/');
 var toolToken = Environment.GetEnvironmentVariable("LEGACY_TOKEN")
     ?? throw new InvalidOperationException("LEGACY_TOKEN is required (use legacy.sh characterize)");
-var outDir = Environment.GetEnvironmentVariable("CHARACTERIZATION_OUT") ?? "tests/fixtures/legacy/characterization";
+var outDir = Environment.GetEnvironmentVariable("CHARACTERIZATION_OUT") ?? "TestResults/legacy-recordings/characterization";
 
 var rec = new Recorder(api, toolToken);
 await rec.Init();

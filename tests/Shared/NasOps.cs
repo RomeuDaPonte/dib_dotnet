@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Dib4t.Tests.Common;
 
 /// <summary>
-/// One effective NAS operation with absolute paths: the contract of <c>tests/fixtures/legacy/ssh/ssh-commands.json</c>
+/// One effective NAS operation with absolute paths: the contract of <c>tests/fixtures/golden/ssh/ssh-commands.json</c>
 /// (<c>ops</c>; its <c>result</c> is left out, the folder tree shows it).
 /// </summary>
 public sealed record NasOp(string Op, string? Path = null, string? From = null, string? To = null)

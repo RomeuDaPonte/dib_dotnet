@@ -8,7 +8,7 @@ namespace Dib4t.Application.Common.Validation;
 /// options, ported statement by statement (<c>back-end/node_modules/isemail/lib/index.js</c>). Valid means the
 /// worst diagnosis is below 16: plain RFC 5321 mailboxes, quoted local parts and address literals pass; comments,
 /// folding white space, obsolete forms and anything invalid fail. Checked against the legacy code's own answers in
-/// <c>tests/fixtures/legacy/auth/auth-golden.json</c>.
+/// <c>tests/fixtures/golden/auth/auth-golden.json</c>.
 /// </summary>
 /// <remarks>
 /// Only what changes the yes/no answer is ported: the TLD-numeric hint (diagnosis 10) and the threshold/diagnose

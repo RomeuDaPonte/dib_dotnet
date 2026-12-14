@@ -5,7 +5,7 @@ namespace Dib4t.Application.Common.Validation;
 
 /// <summary>
 /// What the legacy Mongoose 5.13 models do with a value that passed Joi (checked against the legacy code:
-/// <c>tests/fixtures/legacy/settings/settings-golden.json</c>). The routes hand the <b>original</b> request value to
+/// <c>tests/fixtures/golden/settings/settings-golden.json</c>). The routes hand the <b>original</b> request value to
 /// the model, not Joi's converted one, so these casts decide what is stored.
 /// </summary>
 internal static class MongooseCast

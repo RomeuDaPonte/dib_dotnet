@@ -32,7 +32,7 @@ const Module = require("module");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const BACKEND = path.resolve(process.env.DIB4T_LEGACY_ROOT || path.join(REPO_ROOT, ".."), "back-end");
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/pdf"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/pdf"));
 const DIBBAK = path.resolve(process.env.PDF_SAMPLES_DIBBAK || path.join(REPO_ROOT, "tests/fixtures/legacy/prod-2026-11-11.anon.dibbak"));
 const MONGO_URL = process.env.PDF_SAMPLES_MONGO || "mongodb://127.0.0.1:27017/dib4t_pdf_samples";
 const CLOCK = "2026-11-14T10:00:00.000Z"; // pdfkit CreationDate

@@ -13,8 +13,6 @@ namespace Dib4t.E2E;
 /// </summary>
 public sealed class LogsTests(E2EHarness harness) : E2ETest(harness)
 {
-    private const string FixtureUser = "utilizador02@dib4t.local";
-    private const string FixturePassword = "dib4t-dev";
     private const string PrinterIp = "10.77.0.42";
 
     [Fact]
@@ -22,7 +20,7 @@ public sealed class LogsTests(E2EHarness harness) : E2ETest(harness)
     {
         try
         {
-            var session = await OpenAsync(Harness.New);
+            var session = await OpenAsync();
             await new NewLoginPage(session.Page).GotoAsync();
             await new NewLoginPage(session.Page).LoginAsync(FixtureUser, FixturePassword);
             var settings = new NewSettingsPage(session.Page);
@@ -60,7 +58,7 @@ public sealed class LogsTests(E2EHarness harness) : E2ETest(harness)
             await users.UpdateOneAsync(new BsonDocument("email", FixtureUser),
                 new BsonDocument("$pull", new BsonDocument("roles", "canSeeDefinicoes")), cancellationToken: Cancellation);
             await Task.Delay(NewApp.UserCacheDuration + TimeSpan.FromMilliseconds(200), Cancellation);
-            var session = await OpenAsync(Harness.New);
+            var session = await OpenAsync();
             await new NewLoginPage(session.Page).GotoAsync();
             await new NewLoginPage(session.Page).LoginAsync(FixtureUser, FixturePassword);
 

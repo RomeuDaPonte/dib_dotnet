@@ -6,7 +6,7 @@ namespace Dib4t.Infrastructure.Pdf.Fonts;
 // DefaultShaper, ShapingPlan, GlyphInfo, GlyphIterator, OTProcessor, GSUBProcessor, GPOSProcessor), statement for
 // statement and with its quirks, for the scripts and lookup types of pdfmake's Roboto fonts: every script those fonts
 // list (DFLT, latn, grek, cyrl) is shaped by fontkit's DefaultShaper. Checked glyph for glyph against fontkit in
-// shaping.json (tests/fixtures/legacy/pdf-layout).
+// shaping.json (tests/fixtures/golden/pdf-layout).
 
 /// <summary>fontkit <c>GlyphPosition</c>, in font units (scaled to 1000 per em by <see cref="LayoutFont"/>).</summary>
 internal sealed class GlyphPosition(double xAdvance)

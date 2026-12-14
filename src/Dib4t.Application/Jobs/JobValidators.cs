@@ -9,7 +9,7 @@ namespace Dib4t.Application.Jobs;
 
 /// <summary>
 /// Legacy <c>validations/jobValidation.js</c> (Joi 14.3.1 + joi-objectid 3.0.1), checked against the legacy code
-/// (<c>tests/fixtures/legacy/jobs/job-golden.json</c>): <c>validateNewJob</c>, then what Mongoose 5.13 makes of the
+/// (<c>tests/fixtures/golden/jobs/job-golden.json</c>): <c>validateNewJob</c>, then what Mongoose 5.13 makes of the
 /// <b>original</b> values (the route spreads <c>req.body</c> into <c>new Job({…})</c>, not Joi's converted values).
 /// Texts the app stores are Unicode NFC (PLAN.md §4.3 rule 2).
 /// </summary>

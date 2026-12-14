@@ -11,7 +11,7 @@ namespace Dib4t.Application.Budgets;
 /// <summary>
 /// The budget details validations (legacy <c>validations/budgetValidation.js</c> <c>validatePatch</c> and
 /// <c>validateImportBudget</c>, <c>validations/taskValidation.js</c>; Joi 14.3.1 + joi-objectid), checked against
-/// the legacy routes themselves (<c>tests/fixtures/legacy/budget-details/budget-details-golden.json</c>), plus what
+/// the legacy routes themselves (<c>tests/fixtures/golden/budget-details/budget-details-golden.json</c>), plus what
 /// the Mongoose models then store: the <b>original</b> value goes to the model, so a number text is stored as its
 /// number, and a boolean text Joi accepts but Mongoose cannot cast (<c>"TRUE"</c>) is a refused save (500).
 /// Strings the app stores are Unicode NFC (PLAN.md §4.3 rule 2).

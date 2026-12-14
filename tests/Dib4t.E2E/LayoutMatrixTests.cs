@@ -18,9 +18,6 @@ namespace Dib4t.E2E;
 /// </summary>
 public sealed class LayoutMatrixTests(E2EHarness harness) : E2ETest(harness)
 {
-    private const string FixtureUser = "utilizador02@dib4t.local";
-    private const string FixturePassword = "dib4t-dev";
-
     private static readonly (int Width, int Height)[] Viewports = [(360, 640), (768, 1024), (1366, 768), (1920, 1080), (2560, 1440)];
     private static readonly double[] Zooms = [1, 1.5, 2];
     private static readonly int[] Fonts = [16, 20, 24];

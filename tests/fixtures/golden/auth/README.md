@@ -1,5 +1,10 @@
 # Login contract golden file (legacy code answers)
 
+> **The new app's expected results** (decided 2026-12-14, PLAN.md §11). This file was first recorded from the legacy code,
+> as described below. The tests no longer compare with the legacy app: when a behavior of the new app changes on purpose,
+> edit the expected values here in the same change. `tools/legacy` now writes its recordings to
+> `TestResults/legacy-recordings/`, for reference only; they never replace these files.
+
 `auth-golden.json` is written by `tools/legacy/auth-golden.js` (`tools/legacy/legacy.sh auth-golden`). It runs the
 **unchanged** legacy code from `../back-end` in Node 16; nothing is started (no database, no server, no network).
 Deterministic: two runs give byte-identical files.

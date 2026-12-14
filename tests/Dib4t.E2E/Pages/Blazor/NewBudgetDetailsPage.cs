@@ -58,7 +58,7 @@ public sealed class NewBudgetDetailsPage(IPage page) : IBudgetDetailsPage
     }
 }
 
-/// <summary>What the budget details scenarios do, in either UI.</summary>
+/// <summary>What the budget details scenarios do.</summary>
 public interface IBudgetDetailsPage
 {
     IPage Page { get; }

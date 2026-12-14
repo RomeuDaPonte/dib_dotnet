@@ -29,7 +29,7 @@ const Module = require("module");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const BACKEND = path.resolve(process.env.DIB4T_LEGACY_ROOT || path.join(REPO_ROOT, ".."), "back-end");
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/ssh"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/ssh"));
 const MONGO_URL = process.env.SSH_GOLDEN_MONGO || "mongodb://127.0.0.1:27017/dib4t_ssh_golden";
 const SSH_HOME = "/home/ssh-user"; // cwd of every exec channel: the SSH user's home (not "/")
 

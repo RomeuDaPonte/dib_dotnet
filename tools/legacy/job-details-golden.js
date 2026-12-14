@@ -4,7 +4,7 @@
 //   PATCH statisticsDates/:jobId, PATCH register/:jobId, PATCH singleProperty/:jobId, PATCH updateVerifications/:jobId.
 // Nothing is started: no database, no network, no legacy server, no SSH, no printer.
 //
-//   node tools/legacy/job-details-golden.js [outDir]      (default tests/fixtures/legacy/jobs)
+//   node tools/legacy/job-details-golden.js [outDir]      (default TestResults/legacy-recordings/jobs)
 //
 // The harness (./job-harness.js, shared with job-board-golden.js) runs, from ../back-end (DIB4T_LEGACY_ROOT),
 // unchanged: the Express handlers of routes/job.js with a recording `res` (a thrown error is a 500 by Express),
@@ -30,7 +30,7 @@ const path = require("path");
 const fs = require("fs");
 const { REPO_ROOT, legacyRequire, contacted, j, answer, jobShapes, run, goldenHeader } = require("./job-harness");
 
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/jobs"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/jobs"));
 const { Job } = legacyRequire("./models/job");
 const { JobStatisticsDates } = legacyRequire("./models/jobStatisticsDates");
 const USER_NAME = "Ana Administradora"; // the harness's req.user.name

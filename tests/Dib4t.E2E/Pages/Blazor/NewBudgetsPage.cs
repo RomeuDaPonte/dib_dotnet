@@ -86,7 +86,7 @@ public sealed class NewBudgetsPage(IPage page) : IBudgetsPage
     }
 }
 
-/// <summary>What the budget list scenarios do, in either UI.</summary>
+/// <summary>What the budget list scenarios do.</summary>
 public interface IBudgetsPage
 {
     /// <summary>The notifications (success and error), top right.</summary>

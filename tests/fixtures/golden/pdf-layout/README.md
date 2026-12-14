@@ -1,10 +1,15 @@
 # Budget PDF layout golden files (legacy pdfmake)
 
+> **The new app's expected results** (decided 2026-12-14, PLAN.md §11). This file was first recorded from the legacy code,
+> as described below. The tests no longer compare with the legacy app: when a behavior of the new app changes on purpose,
+> edit the expected values here in the same change. `tools/legacy` now writes its recordings to
+> `TestResults/legacy-recordings/`, for reference only; they never replace these files.
+
 Written by `tools/legacy/legacy.sh pdf-golden` (`tools/legacy/pdf-golden.js`, offline, deterministic, ~90 s): the
 **unchanged** `helpers/budgetPdfGenerator.js` laid out by the **unchanged** legacy bundle `pdfmake/pdfmake.js`
 (pdfmake 0.1.37 + pdfkit + fontkit + linebreak), `TZ=UTC` as the legacy container. The .NET port
 (`src/Dib4t.Infrastructure/Pdf`) is checked against them in `PdfLayoutGoldenTests`; the rendered result against the
-legacy PDFs in `PdfVisualDiffTests` (tests/fixtures/legacy/pdf).
+legacy PDFs in `PdfVisualDiffTests` (tests/fixtures/golden/pdf).
 
 | File | Content |
 |---|---|

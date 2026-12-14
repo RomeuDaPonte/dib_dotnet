@@ -3,7 +3,7 @@ using MongoDB.Bson;
 
 namespace Dib4t.E2E;
 
-/// <summary>The snapshot comparison used by the legacy comparison (PLAN.md §11.7) reports BSON-level differences.</summary>
+/// <summary>The snapshot comparison the scenarios use (PLAN.md §11.7) reports BSON-level differences.</summary>
 public sealed class DbSnapshotTests
 {
     private static readonly ObjectId Id = ObjectId.Parse("5f0c8a1b2c3d4e5f60718293");

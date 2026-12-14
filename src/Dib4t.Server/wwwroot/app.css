@@ -514,7 +514,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* Settings → Info: the notes of the current version, under the legacy lines. */
+/* Settings → Info: the notes of each version (newest first), under the legacy lines. */
 .settings-release-notes {
   padding: 0.5rem;
 }

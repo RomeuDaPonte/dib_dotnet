@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Phase 0 (PLAN.md §10): runs the UNCHANGED legacy Dib4t app locally, for manual comparison and for
-# the E2E suite (legacy comparison, §11).
+# Phase 0 (PLAN.md §10): runs the UNCHANGED legacy Dib4t app locally, for manual comparison. The tests no longer
+# compare with it (PLAN.md §11): the *-golden, characterize and pdf-samples commands record what the legacy code does
+# into TestResults/legacy-recordings/, for reference only; the expected results are tests/fixtures/golden.
 #
 #   mongo:4.1.4 (Docker, linux/amd64)  127.0.0.1:27017   legacy database "dib4t"
 #   back-end   (Node 16, NODE_ENV unset)  :3001           ../back-end
@@ -23,52 +24,52 @@
 #   seed                 fill a FRESH legacy DB with synthetic data through the legacy API
 #                        (seed-legacy.cs; users get the password "layout-test")
 #   characterize         record the characterization golden files (characterize.cs) on a FRESH
-#                        legacy DB → tests/fixtures/legacy/characterization/ (PLAN.md §11.2)
+#                        legacy DB → TestResults/legacy-recordings/characterization/ (PLAN.md §11.2)
 #   ssh-golden           write the NAS SSH command golden files (ssh-golden.js) by running the
 #                        unchanged legacy routes with a recording SSH client on a virtual NAS, in a
-#                        throwaway DB "dib4t_ssh_golden" → tests/fixtures/legacy/ssh/ (PLAN.md §5.1)
+#                        throwaway DB "dib4t_ssh_golden" → TestResults/legacy-recordings/ssh/ (PLAN.md §5.1)
 #   auth-golden          write the login contract golden file (auth-golden.js): the unchanged legacy Joi
 #                        login validation, isemail, bcryptjs and jsonwebtoken, run in Node (nothing is
-#                        started) → tests/fixtures/legacy/auth/ (PLAN.md §4.6)
+#                        started) → TestResults/legacy-recordings/auth/ (PLAN.md §4.6)
 #   settings-golden      write the users/prices/payment-method/printer contract golden file
 #                        (settings-golden.js): the unchanged legacy Joi validations and Mongoose models run in
-#                        Node, offline (nothing is started) → tests/fixtures/legacy/settings/ (PLAN.md §6, §7.2)
+#                        Node, offline (nothing is started) → TestResults/legacy-recordings/settings/ (PLAN.md §6, §7.2)
 #   entity-golden        write the entity contract golden file (entity-golden.js): the unchanged legacy Joi
 #                        validation, Mongoose entity model and search RegExps run in Node, offline (nothing is
-#                        started) → tests/fixtures/legacy/entities/ (PLAN.md §6, §7.2)
+#                        started) → TestResults/legacy-recordings/entities/ (PLAN.md §6, §7.2)
 #   budget-golden        write the budget list contract golden file (budget-golden.js): the unchanged legacy
 #                        Joi validations, repository queries, numbering and Budget/Task models run in Node,
-#                        offline (nothing is started, SSH replaced by a recorder) → tests/fixtures/legacy/budgets/
+#                        offline (nothing is started, SSH replaced by a recorder) → TestResults/legacy-recordings/budgets/
 #                        (PLAN.md §6, §7.1)
 #   budget-details-golden  write the budget details contract golden file (budget-details-golden.js): the
 #                        unchanged legacy task routes, patchProperty and import handlers run in Node with an
-#                        in-memory store, offline (nothing is started) → tests/fixtures/legacy/budget-details/
+#                        in-memory store, offline (nothing is started) → TestResults/legacy-recordings/budget-details/
 #                        (PLAN.md §6, §7.1)
 #   job-golden           write the job create contract golden file (job-golden.js): the unchanged legacy
 #                        POST /api/job handler, Joi validation, Job/Budget models and the label templates run in
 #                        Node with an in-memory store, offline (nothing is started, SSH and telnet replaced by
-#                        recorders) → tests/fixtures/legacy/jobs/ (PLAN.md §6, §7.3)
+#                        recorders) → TestResults/legacy-recordings/jobs/ (PLAN.md §6, §7.3)
 #   job-board-golden     write the jobs board contract golden file (job-board-golden.js): the unchanged legacy
 #                        statistics, due date, state, priority and read handlers of routes/job.js, Joi and the Job
-#                        model run in Node with an in-memory store, offline → tests/fixtures/legacy/jobs/ (§7.3)
+#                        model run in Node with an in-memory store, offline → TestResults/legacy-recordings/jobs/ (§7.3)
 #   job-details-golden   write the job details contract golden file (job-details-golden.js): the unchanged legacy
 #                        statisticsDates, register, singleProperty and updateVerifications handlers (and with D17,
-#                        D18 and the verifier fix applied), offline → tests/fixtures/legacy/jobs/ (§7.3)
+#                        D18 and the verifier fix applied), offline → TestResults/legacy-recordings/jobs/ (§7.3)
 #   job-print-golden     write the job label print contract golden file (job-print-golden.js): the unchanged legacy
 #                        POST print/:budgetId handler and PrinterSettings.print with a telnet recorder (and with D23
-#                        applied), offline → tests/fixtures/legacy/jobs/ (PLAN.md §5, §6)
+#                        applied), offline → TestResults/legacy-recordings/jobs/ (PLAN.md §5, §6)
 #   job-dashboard-golden write the dashboard counters golden file (job-dashboard-golden.js): the unchanged legacy
 #                        getValidTryOnFirstTestCountersByYear handler with Mongoose's cast of its filter (and with
-#                        D10 applied), offline → tests/fixtures/legacy/jobs/ (PLAN.md §6, §7.3)
+#                        D10 applied), offline → TestResults/legacy-recordings/jobs/ (PLAN.md §6, §7.3)
 #   job-costs-golden     write the job cost table golden file (job-costs-golden.js): the unchanged legacy front-end
-#                        taskHelper.js and row hook run in Node on 135 scenarios, offline → tests/fixtures/legacy/jobs/
+#                        taskHelper.js and row hook run in Node on 135 scenarios, offline → TestResults/legacy-recordings/jobs/
 #   pdf-samples          write reference budget PDFs (pdf-samples.js) by running the unchanged legacy
 #                        PDF route on the anonymized production fixture, in a throwaway DB
-#                        "dib4t_pdf_samples" → tests/fixtures/legacy/pdf/ (PLAN.md §7.1)
+#                        "dib4t_pdf_samples" → TestResults/legacy-recordings/pdf/ (PLAN.md §7.1)
 #   pdf-golden           write the budget PDF golden files (pdf-golden.js): the unchanged generatePdf laid out
 #                        by the legacy pdfmake bundle, offline, for the samples, synthetic budgets and every
-#                        budget of the anonymized fixture → tests/fixtures/legacy/pdf-layout/ and the embedded
-#                        assets (fonts, logo, Unicode tables) → src/Dib4t.Infrastructure/Pdf/Assets/ (PLAN.md §7.1)
+#                        budget of the anonymized fixture → TestResults/legacy-recordings/pdf-layout/ and the embedded
+#                        assets (fonts, logo, Unicode tables) → TestResults/legacy-recordings/pdf-assets/ (§7.1)
 #   layout [options]     run the §8.4 layout matrix against the legacy UI (layout-matrix.cs)
 #   logs [backend|frontend|mongo]
 #
@@ -316,7 +317,7 @@ cmd_characterize() {
   dotnet_env
   log "recording characterization fixtures from the legacy API"
   (cd "$REPO_ROOT" && LEGACY_API="http://localhost:$BACKEND_PORT/api" LEGACY_TOKEN="$(legacy_token)" \
-    CHARACTERIZATION_OUT="${CHARACTERIZATION_OUT:-tests/fixtures/legacy/characterization}" \
+    CHARACTERIZATION_OUT="${CHARACTERIZATION_OUT:-TestResults/legacy-recordings/characterization}" \
     dotnet run "$SCRIPT_DIR/characterize.cs")
 }
 
@@ -404,7 +405,7 @@ cmd_ssh_golden() {
   ensure_node_modules "$BACKEND_DIR"
   log "recording SSH command golden files from the legacy code (no NAS access)"
   (cd "$REPO_ROOT" && DIB4T_LEGACY_ROOT="$LEGACY_ROOT" node "$SCRIPT_DIR/ssh-golden.js" \
-    "${SSH_GOLDEN_OUT:-tests/fixtures/legacy/ssh}")
+    "${SSH_GOLDEN_OUT:-TestResults/legacy-recordings/ssh}")
 }
 
 cmd_pdf_samples() {
@@ -419,7 +420,7 @@ cmd_pdf_samples() {
   ensure_node_modules "$BACKEND_DIR"
   log "generating reference PDFs with the legacy code (anonymized fixture, throwaway DB)"
   (cd "$REPO_ROOT" && DIB4T_LEGACY_ROOT="$LEGACY_ROOT" node "$SCRIPT_DIR/pdf-samples.js" \
-    "${PDF_SAMPLES_OUT:-tests/fixtures/legacy/pdf}")
+    "${PDF_SAMPLES_OUT:-TestResults/legacy-recordings/pdf}")
 }
 
 cmd_layout() {

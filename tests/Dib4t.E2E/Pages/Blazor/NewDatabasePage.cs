@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 
 namespace Dib4t.E2E.Pages.Blazor;
 
-/// <summary>Settings → Base de Dados in one of the two UIs (legacy <c>settings/databaseBackup.jsx</c>, new <c>DatabaseTab.razor</c>).</summary>
+/// <summary>Settings → Base de Dados (<c>DatabaseTab.razor</c>).</summary>
 public interface IDatabasePage
 {
     /// <summary>The notifications (success and error), top right.</summary>
@@ -73,7 +73,7 @@ public sealed class NewDatabasePage(IPage page) : IDatabasePage
     public Task ConfirmAsync() => Dialog.GetByRole(AriaRole.Button, new() { Name = "Restaurar", Exact = true }).ClickAsync();
 }
 
-/// <summary>What both UIs do the same way.</summary>
+/// <summary>What the database scenarios use.</summary>
 internal static class DatabasePages
 {
     public static async Task<IReadOnlyList<IReadOnlyList<string>>> TableAsync(ILocator table)

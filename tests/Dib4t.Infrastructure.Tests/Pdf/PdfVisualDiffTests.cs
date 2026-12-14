@@ -5,7 +5,7 @@ namespace Dib4t.Infrastructure.Tests.Pdf;
 
 /// <summary>
 /// The visual diff of PLAN.md §7.1: the new generator's PDF of each reference budget, rendered with the same renderer
-/// at the same resolution as the PDF the legacy app made for it (tests/fixtures/legacy/pdf), page by page.
+/// at the same resolution as the PDF the legacy app made for it (tests/fixtures/golden/pdf), page by page.
 /// </summary>
 public sealed class PdfVisualDiffTests
 {

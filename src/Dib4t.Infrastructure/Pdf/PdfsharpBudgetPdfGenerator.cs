@@ -6,7 +6,7 @@ namespace Dib4t.Infrastructure.Pdf;
 
 /// <summary>
 /// The budget PDF (PLAN.md §7.1 "PDF"): the legacy pdfmake layout ported to .NET (fonts, shaping, line breaking and
-/// positions as legacy computes them, checked against the legacy code in <c>tests/fixtures/legacy/pdf-layout</c>),
+/// positions as legacy computes them, checked against the legacy code in <c>tests/fixtures/golden/pdf-layout</c>),
 /// with D22 (long texts push what is below them), written with PDFsharp.
 /// </summary>
 internal sealed class PdfsharpBudgetPdfGenerator(TimeProvider time) : IBudgetPdfGenerator

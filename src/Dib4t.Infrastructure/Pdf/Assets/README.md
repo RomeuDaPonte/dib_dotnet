@@ -1,7 +1,7 @@
 # Budget PDF assets (embedded)
 
 Written by `tools/legacy/legacy.sh pdf-golden` (`tools/legacy/pdf-golden.js`) from the legacy sources, byte for byte;
-their SHA-256 is in `tests/fixtures/legacy/pdf-layout/assets.json` and checked by `PdfLayoutGoldenTests`. Do not edit.
+their SHA-256 is in `tests/fixtures/golden/pdf-layout/assets.json` and checked by `PdfLayoutGoldenTests`. Do not edit.
 
 | File | From | Notes |
 |---|---|---|

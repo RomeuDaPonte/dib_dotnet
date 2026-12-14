@@ -9,7 +9,7 @@ public sealed partial class JobsService
     /// <summary>
     /// <c>GET getValidTryOnFirstTestCountersByYear/:year</c>: the jobs in "Para faturação" or "Faturada" started in the
     /// year, by <c>assemblyStatistic.validTryOnFirstTest</c> "1", "2", "3" (checked against
-    /// <c>tests/fixtures/legacy/jobs/job-dashboard-golden.json</c>). The year is the whole calendar year in the
+    /// <c>tests/fixtures/golden/jobs/job-dashboard-golden.json</c>). The year is the whole calendar year in the
     /// company's zone (D10 fixed, <see cref="DashboardYear"/>). A year legacy reads as an Invalid Date is its
     /// CastError: the 500 (D16), nothing queried.
     /// </summary>

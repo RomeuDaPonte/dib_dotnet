@@ -1,18 +1,15 @@
 using Dib4t.E2E.Harness;
 using Dib4t.E2E.Pages.Blazor;
-using Dib4t.E2E.Pages.Legacy;
 using Microsoft.Playwright;
 
 namespace Dib4t.E2E;
 
 /// <summary>
 /// The landing shell (PLAN.md §8.3, §8.4, §10 Phase 1 shell step): responsive drawer, theme switch with the legacy
-/// colors (compared with the legacy UI), Roboto, and the global error notification.
+/// colors, Roboto, and the global error notification.
 /// </summary>
 public sealed class ShellTests(E2EHarness harness) : E2ETest(harness)
 {
-    private const string FixtureUser = "utilizador02@dib4t.local";
-    private const string FixturePassword = "dib4t-dev";
     private const string UnexpectedError = "An anexpected error occurred";
 
     [Theory]
@@ -22,7 +19,7 @@ public sealed class ShellTests(E2EHarness harness) : E2ETest(harness)
     [InlineData(1366, 768, 240, 72)] // lg: open, the chevron collapses it to the mini width (legacy permanent drawer)
     public async Task The_drawer_follows_the_screen_width(int width, int height, int initialWidth, int toggledWidth)
     {
-        var session = await OpenAsync(Harness.New, new ViewportSize { Width = width, Height = height });
+        var session = await OpenAsync(new ViewportSize { Width = width, Height = height });
         var shell = await SignInAsync(session.Page);
 
         await WaitForDrawerWidthAsync(shell, initialWidth);
@@ -54,27 +51,20 @@ public sealed class ShellTests(E2EHarness harness) : E2ETest(harness)
     }
 
     [Fact]
-    public async Task The_theme_switch_shows_the_same_colors_as_the_legacy_app_and_the_login_page_stays_dark()
+    public async Task The_theme_switch_changes_the_colors_and_the_login_page_stays_dark()
     {
-        var session = await OpenAsync(Harness.New);
-        var legacySession = await OpenAsync(Harness.Legacy);
+        var session = await OpenAsync();
         var shell = await SignInAsync(session.Page);
-        var legacyLogin = new LegacyLoginPage(legacySession.Page);
-        await legacyLogin.GotoAsync();
-        await legacyLogin.LoginAsync(FixtureUser, FixturePassword);
-        var legacyShell = new LegacyShell(legacySession.Page);
 
         var dark = await ColorsAsync(shell.AppBar, shell.Drawer);
-        dark.Should().Be(await ColorsAsync(legacyShell.AppBar, legacyShell.Drawer));
         dark.AppBar.Should().Be("rgb(255, 152, 0)", "orange[500] (§8.3)");
 
         await shell.ThemeSwitch.ClickAsync();
-        await legacyShell.ThemeSwitch.ClickAsync();
         await WaitForBackgroundAsync(session.Page, "rgb(250, 250, 250)");
 
         var light = await ColorsAsync(shell.AppBar, shell.Drawer);
-        light.Should().Be(await ColorsAsync(legacyShell.AppBar, legacyShell.Drawer));
         light.AppBar.Should().Be("rgb(3, 169, 244)", "lightBlue[500] (§8.3)");
+        light.Drawer.Should().NotBe(dark.Drawer, "the drawer follows the theme");
         (await shell.ThemeSwitch.IsCheckedAsync()).Should().BeTrue();
 
         await shell.Logout.ClickAsync();
@@ -89,7 +79,7 @@ public sealed class ShellTests(E2EHarness harness) : E2ETest(harness)
     [Fact]
     public async Task The_app_uses_the_bundled_Roboto_font()
     {
-        var session = await OpenAsync(Harness.New);
+        var session = await OpenAsync();
         var shell = await SignInAsync(session.Page);
 
         var fontFamily = await shell.UserName.EvaluateAsync<string>("e => getComputedStyle(e).fontFamily");
@@ -103,7 +93,7 @@ public sealed class ShellTests(E2EHarness harness) : E2ETest(harness)
     [Fact]
     public async Task A_server_error_shows_the_legacy_notification_and_keeps_the_session()
     {
-        var session = await OpenAsync(Harness.New);
+        var session = await OpenAsync();
         await SignInAsync(session.Page);
         await session.Page.RouteAsync("**/api/account/me", route => route.FulfillAsync(new() { Status = 500, Body = "Something failed." }));
 
@@ -118,7 +108,7 @@ public sealed class ShellTests(E2EHarness harness) : E2ETest(harness)
     [Fact]
     public async Task A_failed_login_request_shows_one_notification()
     {
-        var session = await OpenAsync(Harness.New);
+        var session = await OpenAsync();
         var login = new NewLoginPage(session.Page);
         await login.GotoAsync();
         await session.Page.RouteAsync("**/api/account/login", route => route.AbortAsync()); // server unreachable

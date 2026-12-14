@@ -3,9 +3,9 @@ using Microsoft.Playwright;
 namespace Dib4t.E2E.Harness;
 
 /// <summary>
-/// PLAN.md §11.7: starts the legacy app (unchanged, mongo:4.1.4) and the new app (mongo:9.0.8) once per test run,
-/// loads the SAME seed backup into both databases, and shares one browser. Use it through
-/// <see cref="E2ETest"/>.
+/// PLAN.md §11.7: starts the new app (mongo:9.0.8) once per test run, loads the seed backup into its database, and
+/// shares one browser. Use it through <see cref="E2ETest"/>. The scenarios test the new app on its own; they are not
+/// compared with the legacy app, from which the new app keeps moving away.
 /// </summary>
 public sealed class E2EHarness : IAsyncLifetime
 {
@@ -17,8 +17,6 @@ public sealed class E2EHarness : IAsyncLifetime
 
     public HarnessOptions Options { get; } = HarnessOptions.FromEnvironment();
 
-    public LegacyApp Legacy { get; private set; } = null!;
-
     public NewApp New { get; private set; } = null!;
 
     public IBrowser Browser { get; private set; } = null!;
@@ -26,23 +24,20 @@ public sealed class E2EHarness : IAsyncLifetime
     /// <summary>For browsers the harness does not own, e.g. a persistent profile that is closed and reopened.</summary>
     public IPlaywright Playwright => _playwright ?? throw new InvalidOperationException("not started");
 
-    /// <summary>The seed backup as loaded into both apps (the expected database content after setup).</summary>
+    /// <summary>The seed backup as loaded into the app (the expected database content after setup).</summary>
     public DibbakFile Seed { get; private set; } = null!;
-
-    public IEnumerable<IAppUnderTest> Apps => [Legacy, New];
 
     public async ValueTask InitializeAsync()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         Seed = DibbakFile.Read(Options.SeedBackup);
-        Legacy = new LegacyApp(Options);
         New = new NewApp();
 
         try
         {
-            // The legacy front-end compile and the containers dominate the start-up time: start everything in parallel.
+            // The container dominates the start-up time: start the app and Playwright in parallel.
             var playwright = Microsoft.Playwright.Playwright.CreateAsync();
-            await Task.WhenAll(Legacy.StartAsync(cancellationToken), New.StartAsync(cancellationToken), playwright);
+            await Task.WhenAll(New.StartAsync(cancellationToken), playwright);
             _playwright = await playwright;
             Browser = await _playwright.Chromium.LaunchAsync(new() { Headless = !Options.Headed });
 
@@ -50,15 +45,24 @@ public sealed class E2EHarness : IAsyncLifetime
         }
         catch
         {
-            // Stop what did start: the legacy app holds fixed ports, so left running it blocks the next run.
             await DisposeAsync();
             throw;
         }
     }
 
-    /// <summary>Puts both databases back to the seed backup (for scenarios that need untouched data).</summary>
-    public Task LoadSeedAsync(CancellationToken cancellationToken) =>
-        Task.WhenAll(Apps.Select(app => app.RestoreAsync(Options.SeedBackup, cancellationToken)));
+    /// <summary>
+    /// Puts the database back to the seed backup (for scenarios that need untouched data), once any restore still
+    /// running on the server (one a failed scenario left behind) has ended.
+    /// </summary>
+    public async Task LoadSeedAsync(CancellationToken cancellationToken)
+    {
+        for (var i = 0; i < 600 && await New.RestoreStatusAsync(cancellationToken) is { Running: true }; i++)
+        {
+            await Task.Delay(500, cancellationToken);
+        }
+
+        await New.RestoreAsync(Options.SeedBackup, cancellationToken);
+    }
 
     internal Task<BrowserSession> OpenSessionAsync(IAppUnderTest app, ViewportSize? viewport) =>
         BrowserSession.OpenAsync(Browser, app, Options.ArtifactsDirectory, viewport);
@@ -83,7 +87,7 @@ public sealed class E2EHarness : IAsyncLifetime
                     $"secrets in the new app's log store after the run ({secrets.Count}):{Environment.NewLine}" + string.Join(Environment.NewLine, secrets.Take(20))));
             }
         }
-#pragma warning disable CA1031 // a failed scan is reported, the apps are still stopped
+#pragma warning disable CA1031 // a failed scan is reported, the app is still stopped
         catch (Exception ex)
 #pragma warning restore CA1031
         {
@@ -96,26 +100,23 @@ public sealed class E2EHarness : IAsyncLifetime
         }
 
         _playwright?.Dispose();
-        foreach (var app in new IAsyncDisposable?[] { New, Legacy })
+        try
         {
-            try
+            if (New is not null)
             {
-                if (app is not null)
-                {
-                    await app.DisposeAsync();
-                }
+                await New.DisposeAsync();
             }
-#pragma warning disable CA1031 // stop every app even if one fails to stop
-            catch (Exception ex)
+        }
+#pragma warning disable CA1031 // reported together with the end checks' errors
+        catch (Exception ex)
 #pragma warning restore CA1031
-            {
-                errors.Add(ex);
-            }
+        {
+            errors.Add(ex);
         }
 
         if (errors.Count > 0)
         {
-            throw new AggregateException("the E2E run's end checks or stopping the apps failed", errors);
+            throw new AggregateException("the E2E run's end checks or stopping the app failed", errors);
         }
     }
 }

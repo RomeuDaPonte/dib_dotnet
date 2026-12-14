@@ -9,7 +9,8 @@ namespace Dib4t.Application.Common.Validation;
 /// The subset of Joi 14 the legacy validations use (<c>back-end/validations/*.js</c>): <c>Joi.validate(body, {…})</c>
 /// with the legacy defaults, i.e. <c>abortEarly</c> (the first error only), <c>convert</c> on, and no unknown keys.
 /// The message is the legacy 400 text, e.g. <c>"email" is required</c>. Rules are added here as the feature slices
-/// need them; each one is checked against the legacy code's own answers (golden files in <c>tests/fixtures/legacy</c>).
+/// need them; each one is checked against the golden files in <c>tests/fixtures/golden</c> (first recorded from the
+/// legacy code).
 /// </summary>
 /// <remarks>
 /// JavaScript semantics kept: the body is read like <c>JSON.parse</c> builds the object (see <see cref="JsObject"/>),

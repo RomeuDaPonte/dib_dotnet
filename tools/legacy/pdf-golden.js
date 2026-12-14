@@ -10,11 +10,11 @@
 // the legacy backup reader and hydrated with the legacy Mongoose models), TZ=UTC like the legacy production
 // container. Output:
 //
-//   <assetsDir> (src/Dib4t.Infrastructure/Pdf/Assets): the inputs the new generator embeds, taken from the
+//   <assetsDir> (TestResults/legacy-recordings/pdf-assets; the new app embeds its own copy in Pdf/Assets): the
 //     legacy sources byte for byte: Roboto-Regular.ttf / Roboto-Medium.ttf (pdfmake/vfs_fonts.js), logo.jpg
 //     (helpers/logoForPdf.js), unicode-ranges.txt (per code point: the UAX #14 class of the bundled `linebreak`
 //     trie, the general category and the OpenType script tag fontkit's `unicode-properties` give it).
-//   <goldenDir> (tests/fixtures/legacy/pdf-layout):
+//   <goldenDir> (TestResults/legacy-recordings/pdf-layout):
 //     line-breaks.json  the bundled LineBreaker's breaks for test strings
 //     shaping.json      fontkit's glyphs and advances (EmbeddedFont.layout, the call pdfmake measures with)
 //     layouts.json      the laid-out pages (pdfmake's own page items) of the 11 reference samples and of
@@ -41,10 +41,10 @@ const Module = require("module");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const BACKEND = path.resolve(process.env.DIB4T_LEGACY_ROOT || path.join(REPO_ROOT, ".."), "back-end");
-const ASSETS_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "src/Dib4t.Infrastructure/Pdf/Assets"));
-const GOLDEN_DIR = path.resolve(process.argv[3] || path.join(REPO_ROOT, "tests/fixtures/legacy/pdf-layout"));
+const ASSETS_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/pdf-assets"));
+const GOLDEN_DIR = path.resolve(process.argv[3] || path.join(REPO_ROOT, "TestResults/legacy-recordings/pdf-layout"));
 const DIBBAK = path.join(REPO_ROOT, "tests/fixtures/legacy/prod-2026-11-11.anon.dibbak");
-const MANIFEST = path.join(REPO_ROOT, "tests/fixtures/legacy/pdf/manifest.json");
+const MANIFEST = path.join(REPO_ROOT, "TestResults/legacy-recordings/pdf/manifest.json");
 
 const legacyRequire = Module.createRequire(path.join(BACKEND, "index.js"));
 

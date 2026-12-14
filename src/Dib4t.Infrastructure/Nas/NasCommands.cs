@@ -7,7 +7,7 @@ namespace Dib4t.Infrastructure.Nas;
 /// The shell commands of the NAS folder operations (legacy <c>helpers/pathHlelper.js</c>, <c>models/budget.js</c>,
 /// <c>routes/job.js</c>).
 /// They make the same folders, in the same order, as legacy (the <c>ops</c> of
-/// <c>tests/fixtures/legacy/ssh/ssh-commands.json</c>), but every path is <b>one</b> single-quoted <c>sh</c> word
+/// <c>tests/fixtures/golden/ssh/ssh-commands.json</c>), but every path is <b>one</b> single-quoted <c>sh</c> word
 /// (PLAN.md §5 "SSH safety", D20): nothing in a name is expanded, and a <c>'</c> no longer breaks the command.
 /// Paths are absolute, so the legacy <c>cd /;</c> is not needed.
 /// </summary>
@@ -79,7 +79,7 @@ internal static class NasCommands
     /// Whether <paramref name="path"/> may be sent to the NAS: no NUL (it cannot be passed to <c>sh</c>), and no
     /// <c>.</c> or <c>..</c> folder name, so a client name or descriptive can never lead a <c>mkdir</c> or <c>mv</c>
     /// outside <c>/share/Orçamentos</c> or <c>/share/Obras</c> (security review, PLAN.md §10 Phase 6). Real data has
-    /// none (<c>tests/fixtures/legacy/ssh/folder-name-chars.json</c>: no <c>/</c> in any client name or descriptive).
+    /// none (<c>tests/fixtures/golden/ssh/folder-name-chars.json</c>: no <c>/</c> in any client name or descriptive).
     /// A <c>/</c> inside a descriptive still makes nested folders (D21).
     /// </summary>
     public static bool IsSafePath(string path)

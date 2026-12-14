@@ -7,7 +7,7 @@ namespace Dib4t.Application.Common.Validation;
 
 /// <summary>
 /// JavaScript dates as the legacy code makes them from request values (checked against the legacy code:
-/// <c>tests/fixtures/legacy/jobs/job-golden.json</c>): a time value is milliseconds since 1970-01-01 UTC, valid within
+/// <c>tests/fixtures/golden/jobs/job-golden.json</c>): a time value is milliseconds since 1970-01-01 UTC, valid within
 /// ±8.64e15 (ECMAScript TimeClip). <c>Joi.date()</c> (<see cref="JoiDate"/>) and Mongoose's Date cast
 /// (<see cref="MongooseCasts.Date"/>) both end in <c>new Date(value)</c>.
 /// </summary>

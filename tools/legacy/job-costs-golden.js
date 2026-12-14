@@ -10,7 +10,7 @@
 // changed. The glue of the components (the JSX of costsTableHeade.jsx, gridContent's JobResultsProvider and the
 // *Row.jsx renderers: which values they pass and how they print them) is transcribed below, quoted from the files.
 // The values a row holds once typed are texts (TextField type="number": "12", "", "-1"), stored ones numbers.
-// Nothing is started. Output: tests/fixtures/legacy/jobs/job-costs-golden.json. Two runs give identical files.
+// Nothing is started. Output: TestResults/legacy-recordings/jobs/job-costs-golden.json. Two runs give identical files.
 //
 //   node tools/legacy/job-costs-golden.js [outDir]
 
@@ -22,7 +22,7 @@ const Module = require("module");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const FRONTEND = path.resolve(process.env.DIB4T_LEGACY_ROOT || path.join(REPO_ROOT, ".."), "front-end");
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/jobs"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/jobs"));
 const frontRequire = Module.createRequire(path.join(FRONTEND, "package.json"));
 const babel = frontRequire("@babel/core");
 const commonjs = frontRequire.resolve("@babel/plugin-transform-modules-commonjs");

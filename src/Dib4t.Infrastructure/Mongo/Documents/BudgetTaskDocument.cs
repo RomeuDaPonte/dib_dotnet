@@ -25,7 +25,7 @@ public sealed class BudgetTaskDocument
     /// Not in legacy: the line's place in the budget, written only once a task is added below another one (legacy
     /// tasks, and every task until then, have none and keep the stored order). Left out when <c>null</c>.
     /// </summary>
-    public int? Position { get; set; }
+    public double? Position { get; set; }
 
     public BsonDocument? ExtraElements { get; set; }
 }

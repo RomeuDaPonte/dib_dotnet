@@ -5,7 +5,7 @@
 // Nothing is started: no database, no network, no legacy server, no SSH (ssh2-promise is replaced by a recorder
 // before any legacy module loads, so the NAS is never contacted; none of these routes uses it).
 //
-//   node tools/legacy/budget-details-golden.js [outDir]      (default tests/fixtures/legacy/budget-details)
+//   node tools/legacy/budget-details-golden.js [outDir]      (default TestResults/legacy-recordings/budget-details)
 //
 // Runs, from ../back-end (DIB4T_LEGACY_ROOT), unchanged:
 //   - the Express handlers of routes/task.js (all six) and of PUT /patchProperty/:budgetId and PUT /import/:budgetId
@@ -32,7 +32,7 @@ const Module = require("module");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const BACKEND = path.resolve(process.env.DIB4T_LEGACY_ROOT || path.join(REPO_ROOT, ".."), "back-end");
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/budget-details"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/budget-details"));
 
 // ---------------------------------------------------------------- fixed clock (before any legacy require)
 const NOW = Date.parse("2026-03-15T10:20:30.123Z");

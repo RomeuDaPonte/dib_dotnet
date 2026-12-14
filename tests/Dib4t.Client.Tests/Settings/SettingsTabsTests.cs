@@ -189,17 +189,21 @@ public sealed class SettingsTabsTests : IAsyncDisposable
         var tab = Render<InfoTab>();
 
         tab.FindAll(".settings-info-line").Select(p => p.TextContent).Should().Equal(
-            "Webapp ERP", "Software ID: 69988ec8-c573-4799-bafc-0b6d30340961", "Versão: 1.0.1",
+            "Webapp ERP", "Software ID: 69988ec8-c573-4799-bafc-0b6d30340961", "Versão: 1.0.2",
             "Este software foi totalmente desenvolvido pela DIB4T,LDA para uso interno.", "2018, DIB4T");
     }
 
     [Fact]
-    public void Info_shows_the_date_and_changes_of_the_version()
+    public void Info_shows_the_date_and_changes_of_each_version_newest_first()
     {
         var tab = Render<InfoTab>();
 
-        tab.Find("#release-notes-title").TextContent.Should().Be("Novidades da versão 1.0.1 (10/12/2026)");
-        tab.FindAll(".settings-release-notes li").Select(li => li.TextContent).Should().Equal(InfoTab.Notes).And.NotBeEmpty();
+        InfoTab.Releases[0].Version.Should().Be(InfoTab.Version, "the first notes are those of the current version");
+        tab.Find("#release-notes-title").TextContent.Should().Be("Novidades da versão 1.0.2 (14/12/2026)");
+        tab.FindAll(".settings-release-notes-title").Select(h => h.TextContent).Should().Equal(
+            "Novidades da versão 1.0.2 (14/12/2026)", "Versão 1.0.1 (10/12/2026)");
+        tab.FindAll(".settings-release-notes li").Select(li => li.TextContent).Should().Equal(
+            InfoTab.Releases.SelectMany(r => r.Notes)).And.NotBeEmpty();
     }
 
     [Fact]
@@ -212,7 +216,7 @@ public sealed class SettingsTabsTests : IAsyncDisposable
         page.FindAll("[role=tab]").Select(t => t.TextContent.Trim()).Should().Equal("Utilizadores", "Preços", "M/Pagamento", "Impressoras", "Base de Dados", "Registos", "Info");
         page.Find("[role=tab][aria-selected=true]").TextContent.Trim().Should().Be("Utilizadores");
         await page.FindAll("[role=tab]")[6].ClickAsync(new MouseEventArgs());
-        page.Find("[role=tabpanel]").TextContent.Should().Contain("Versão: 1.0.1");
+        page.Find("[role=tabpanel]").TextContent.Should().Contain("Versão: 1.0.2");
         await page.Find("[role=tab][aria-selected=true]").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowRight" });
         page.Find("[role=tab][aria-selected=true]").TextContent.Trim().Should().Be("Utilizadores", "the arrow keys wrap around");
         page.Find("[role=tabpanel]").GetAttribute("aria-labelledby").Should().Be(page.Find("[role=tab][aria-selected=true]").Id);

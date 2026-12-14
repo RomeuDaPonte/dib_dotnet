@@ -54,7 +54,7 @@ public sealed class NewJobsPage(IPage page) : IJobsPage
 /// <summary>What "Imprimir etiquetas" sent and got: the request body, the answer and the toast shown.</summary>
 public sealed record PrintOutcome(string? RequestBody, int Status, string Answer, string Toast);
 
-/// <summary>The jobs board in either UI.</summary>
+/// <summary>The jobs board.</summary>
 public interface IJobsPage
 {
     /// <summary>Options menu → "Imprimir" → the dialog: the templates (un)ticked, "Imprimir"; the dialog closes.</summary>

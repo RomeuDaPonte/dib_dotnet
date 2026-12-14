@@ -28,7 +28,7 @@ public sealed class NewDashboardPage(IPage page) : IDashboardPage
     }
 }
 
-/// <summary>The dashboard in either UI.</summary>
+/// <summary>The dashboard.</summary>
 public interface IDashboardPage
 {
     /// <summary>Opens the page: the counters request's path and its answer.</summary>

@@ -4,7 +4,7 @@
 // Nothing is started: no database, no network, no legacy server, no SSH (ssh2-promise is replaced by a recorder
 // before any legacy module loads, so the NAS is never contacted).
 //
-//   node tools/legacy/budget-golden.js [outDir]      (default tests/fixtures/legacy/budgets)
+//   node tools/legacy/budget-golden.js [outDir]      (default TestResults/legacy-recordings/budgets)
 //
 // Runs, from ../back-end (DIB4T_LEGACY_ROOT), unchanged:
 //   - validations/budgetValidation.js (Joi 14.3.1): validateNewBudget (POST / and POST /clone/:id) on raw JSON
@@ -33,7 +33,7 @@ const Module = require("module");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const BACKEND = path.resolve(process.env.DIB4T_LEGACY_ROOT || path.join(REPO_ROOT, ".."), "back-end");
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/budgets"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/budgets"));
 
 // ---------------------------------------------------------------- fixed clock (before any legacy require)
 const NOW = Date.parse("2026-03-15T10:20:30.123Z");

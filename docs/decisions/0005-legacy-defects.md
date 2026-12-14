@@ -67,7 +67,7 @@ than changing what users see today.
 ## D22: long texts in the budget PDF grow downward
 
 Legacy places every text at a fixed position, so a value that wraps overlaps the next line (client name over the
-address, payment condition over the VAT line; samples `02`, `10` in `tests/fixtures/legacy/pdf/`). The new
+address, payment condition over the VAT line; samples `02`, `10` in `tests/fixtures/golden/pdf/`). The new
 generator keeps the legacy positions as the **starting** positions and lets a block push what is under it:
 
 - **Client block** (grey box): if a line wraps, every following line of the block (address, location/zip, NIF,

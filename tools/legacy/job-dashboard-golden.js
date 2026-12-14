@@ -4,7 +4,7 @@
 // derived FROM THE LEGACY CODE by running the route handler itself. Nothing is started: no database, no network, no
 // legacy server, no SSH, no printer.
 //
-//   node tools/legacy/job-dashboard-golden.js [outDir]      (default tests/fixtures/legacy/jobs)
+//   node tools/legacy/job-dashboard-golden.js [outDir]      (default TestResults/legacy-recordings/jobs)
 //
 // Runs, from ../back-end (DIB4T_LEGACY_ROOT), unchanged, through the harness shared with the other job golden files
 // (./job-harness.js: fixed clock 2026-03-15T10:20:30.123Z, TZ=UTC like the legacy production container):
@@ -31,7 +31,7 @@ const fs = require("fs");
 const Module = require("module");
 const { REPO_ROOT, BACKEND, RealDate, IDS, KNOWN_IDS, NAMES, legacyRequire, contacted, j, bsonValue, oid, run, goldenHeader } = require("./job-harness");
 
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/jobs"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/jobs"));
 
 const mongoose = legacyRequire("mongoose");
 const { Job } = legacyRequire("./models/job");

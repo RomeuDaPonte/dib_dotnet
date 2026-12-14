@@ -3,7 +3,7 @@
 // settings contract, derived FROM THE LEGACY CODE by running it. Nothing is started: no database, no network, no
 // legacy server.
 //
-//   node tools/legacy/settings-golden.js [outDir]      (default tests/fixtures/legacy/settings)
+//   node tools/legacy/settings-golden.js [outDir]      (default TestResults/legacy-recordings/settings)
 //
 // Runs, from ../back-end (DIB4T_LEGACY_ROOT), unchanged:
 //   - the Joi 14.3.1 validations of validations/userValidation.js (validateUser, validateEditarUser),
@@ -29,7 +29,7 @@ const Module = require("module");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const BACKEND = path.resolve(process.env.DIB4T_LEGACY_ROOT || path.join(REPO_ROOT, ".."), "back-end");
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/settings"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/settings"));
 
 const legacyRequire = Module.createRequire(path.join(BACKEND, "index.js"));
 const _ = legacyRequire("lodash");

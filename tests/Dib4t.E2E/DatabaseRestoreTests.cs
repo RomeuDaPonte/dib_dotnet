@@ -5,25 +5,24 @@ using MongoDB.Bson;
 namespace Dib4t.E2E;
 
 /// <summary>
-/// C3 / PLAN.md §4.0: a backup downloaded from the old app (Settings → Base de dados) imports into the new app
-/// through its restore endpoint with every document unchanged (values, BSON types, field order). §7.6: the restore
-/// runs on the server, and a page opened or reloaded while it runs follows it to its end.
+/// C3 / PLAN.md §4.0: a backup made by the old app (the seed fixture is one, from Settings → Base de dados) imports
+/// into the new app through its restore endpoint with every document unchanged (values, BSON types, field order).
+/// §7.6: the restore runs on the server, and a page opened or reloaded while it runs follows it to its end.
 /// </summary>
 public sealed class DatabaseRestoreTests(E2EHarness harness) : E2ETest(harness)
 {
     [Fact]
-    public async Task Backup_downloaded_from_the_legacy_app_restores_unchanged_in_the_new_app()
+    public async Task A_backup_made_by_the_legacy_app_restores_unchanged()
     {
-        var backup = await Harness.Legacy.DownloadBackupAsync(Cancellation);
-        var expected = DibbakFile.Parse(backup).ToSnapshot();
+        var expected = Harness.Seed.ToSnapshot();
 
-        await Harness.New.RestoreAsync(backup, Cancellation);
+        await Harness.New.RestoreAsync(Harness.Options.SeedBackup, Cancellation);
         var actual = await Harness.New.SnapshotAsync(Cancellation);
         var status = await Harness.New.RestoreStatusAsync(Cancellation);
 
         actual.Collections.Keys.Should().BeEquivalentTo(expected.Collections.Keys);
         actual.DocumentCount.Should().Be(Harness.Seed.DocumentCount);
-        actual.DiffFrom(expected).Should().BeEmpty("the new app holds exactly what the legacy app exported");
+        actual.DiffFrom(expected).Should().BeEmpty("the new app holds exactly what the legacy backup holds");
         (status!.Stage, status.Verification!.HasDifferences, status.Adjustments.Count).Should().Be(("completed", false, 0),
             "the built-in verification agrees, and a legacy backup needs no adjustment for MongoDB 9.0");
     }
@@ -52,9 +51,9 @@ public sealed class DatabaseRestoreTests(E2EHarness harness) : E2ETest(harness)
         try
         {
             await Harness.LoadSeedAsync(Cancellation);
-            var session = await OpenAsync(Harness.New);
+            var session = await OpenAsync();
             await new NewLoginPage(session.Page).GotoAsync();
-            await new NewLoginPage(session.Page).LoginAsync("utilizador02@dib4t.local", "dib4t-dev");
+            await new NewLoginPage(session.Page).LoginAsync(FixtureUser, FixturePassword);
             var database = new NewDatabasePage(session.Page);
             await database.GotoAsync();
 

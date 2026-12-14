@@ -15,7 +15,7 @@ public sealed record BudgetFolder(int Year, string ClientName, string BudgetNumb
 {
     public const string BudgetsRoot = "/share/Orçamentos";
 
-    /// <summary>The absolute folder path (the contract of <c>tests/fixtures/legacy/ssh</c>, "ops").</summary>
+    /// <summary>The absolute folder path (the contract of <c>tests/fixtures/golden/ssh</c>, "ops").</summary>
     public string Path => string.Create(CultureInfo.InvariantCulture, $"{BudgetsRoot}/{Year}/{ClientName}/{BudgetNumber} - {Descriptive}");
 }
 

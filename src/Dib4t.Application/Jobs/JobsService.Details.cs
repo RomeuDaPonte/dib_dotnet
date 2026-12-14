@@ -9,7 +9,7 @@ namespace Dib4t.Application.Jobs;
 
 /// <summary>
 /// The job details page's routes of legacy <c>routes/job.js</c> (PLAN.md §6, §7.3; checked against
-/// <c>tests/fixtures/legacy/jobs/job-details-golden.json</c>): the state end dates, the registered costs, one header or
+/// <c>tests/fixtures/golden/jobs/job-details-golden.json</c>): the state end dates, the registered costs, one header or
 /// observations field, the verifications. Same order of checks and texts as legacy; a failure legacy leaves to Express
 /// is the D16 500 with nothing written.
 /// </summary>

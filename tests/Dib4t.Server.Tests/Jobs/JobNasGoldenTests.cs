@@ -13,7 +13,7 @@ namespace Dib4t.Server.Tests.Jobs;
 /// <summary>
 /// Job create in <b>Production</b>, end to end (PLAN.md §5, §5.1): the app with SSH and label printing on, pointed at
 /// the fake NAS and a fake printer (never the real ones), replays the job scenarios of
-/// <c>tests/fixtures/legacy/ssh/ssh-commands.json</c> (<c>tools/legacy/ssh-golden.js</c>: same requests, same clock).
+/// <c>tests/fixtures/golden/ssh/ssh-commands.json</c> (<c>tools/legacy/ssh-golden.js</c>: same requests, same clock).
 /// Where legacy works, the new app sends the same <c>ops</c> in the same order, leaves the same folder tree and sends
 /// the same label bytes (producao, then maquinacao), except D4: the two checks test the <b>absolute</b> job folders
 /// (legacy: paths relative to the SSH home, never awaited). D3 and D19 (legacy 500 after the job is saved) now move the
@@ -23,7 +23,7 @@ public sealed class JobNasGoldenTests(AppWithNas app) : IClassFixture<AppWithNas
 {
     private const string Silva = "Metalúrgica Silva & Filhos, Lda.";
 
-    private static readonly JsonElement Golden = JsonElement.Parse(File.ReadAllText(Path.Combine(Fixtures.Root, "legacy", "ssh", "ssh-commands.json")));
+    private static readonly JsonElement Golden = JsonElement.Parse(File.ReadAllText(Path.Combine(Fixtures.Root, "golden", "ssh", "ssh-commands.json")));
 
     private readonly HttpClient _client = app.CreateClient(TestUser.Admin);
     private readonly PrinterFake _printer = new();

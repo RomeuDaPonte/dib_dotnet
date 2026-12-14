@@ -1,5 +1,6 @@
 @* Legacy settings/legalInfo.jsx; the version comes from the assembly (ADR-0003; legacy shows 0.9.1).
-   Below it, the notes of the current version: update Notes (date and changes, in Portuguese) with every release. *@
+   Below it, the notes of each version, newest first: with every release, add an entry at the top of Releases
+   (version, date and changes, in Portuguese). *@
 <div class="settings-info">
     <p class="settings-info-line">Webapp ERP</p>
     <MudDivider />
@@ -9,15 +10,20 @@
     <p class="settings-info-line">Este software foi totalmente desenvolvido pela DIB4T,LDA para uso interno.</p>
     <p class="settings-info-line">2018, DIB4T</p>
     <MudDivider />
-    <section class="settings-release-notes" aria-labelledby="release-notes-title">
-        <h2 id="release-notes-title" class="settings-release-notes-title">Novidades da versão @Version (@NotesDate)</h2>
-        <ul>
-            @foreach (var note in Notes)
-            {
-                <li>@note</li>
-            }
-        </ul>
-    </section>
+    @for (var i = 0; i < Releases.Count; i++)
+    {
+        var release = Releases[i];
+        var titleId = i == 0 ? "release-notes-title" : $"release-notes-title-{release.Version}";
+        <section class="settings-release-notes" aria-labelledby="@titleId">
+            <h2 id="@titleId" class="settings-release-notes-title">@(i == 0 ? "Novidades da versão" : "Versão") @release.Version (@release.Date)</h2>
+            <ul>
+                @foreach (var note in release.Notes)
+                {
+                    <li>@note</li>
+                }
+            </ul>
+        </section>
+    }
 </div>
 
 @code {
@@ -26,13 +32,23 @@
         typeof(InfoTab).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
             .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "1.0.0";
 
-    /// <summary>The release date of <see cref="Version"/> (dd/MM/yyyy).</summary>
-    public const string NotesDate = "10/12/2026";
+    /// <summary>One version's notes: its number, release date (dd/MM/yyyy) and changes, for the users (Portuguese).</summary>
+    public sealed record Release(string Version, string Date, IReadOnlyList<string> Notes);
 
-    /// <summary>What changed in <see cref="Version"/>, for the users (Portuguese).</summary>
-    public static IReadOnlyList<string> Notes { get; } =
+    /// <summary>The notes of every version, newest first; the first is <see cref="Version"/>.</summary>
+    public static IReadOnlyList<Release> Releases { get; } =
     [
-        "A aplicação abre por endereço IP com http:// simples (por exemplo http://192.168.2.10:3010), sem certificado.",
-        "Definições, Entidades e Obras: o topo (separadores ou pesquisa) e a lista aparecem em cartões separados, como em Orçamentos.",
+        new("1.0.2", "14/12/2026",
+        [
+            "Orçamentos: a pesquisa é feita no servidor enquanto escreve, com indicação de carregamento, e a barra de ferramentas adapta-se a ecrãs pequenos.",
+            "Detalhes do orçamento: as tarefas predefinidas são inseridas logo abaixo da linha selecionada, e as linhas de tarefas são mais compactas.",
+            "Definições → M/Pagamento: o nome de um método de pagamento pode ser alterado (Enter ou ✓ guarda, Escape ou ✕ cancela).",
+            "Definições → Utilizadores, M/Pagamento e Impressoras: a barra (ou o formulário) e a lista aparecem em cartões separados, com a largura toda.",
+        ]),
+        new("1.0.1", "10/12/2026",
+        [
+            "A aplicação abre por endereço IP com http:// simples (por exemplo http://192.168.2.10:3010), sem certificado.",
+            "Definições, Entidades e Obras: o topo (separadores ou pesquisa) e a lista aparecem em cartões separados, como em Orçamentos.",
+        ]),
     ];
 }

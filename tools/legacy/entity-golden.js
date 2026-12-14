@@ -2,7 +2,7 @@
 // Phase 2 entities step (PLAN.md §6, §7.2, §10): golden file for the entity contract (routes/entity.js), derived
 // FROM THE LEGACY CODE by running it. Nothing is started: no database, no network, no legacy server.
 //
-//   node tools/legacy/entity-golden.js [outDir]      (default tests/fixtures/legacy/entities)
+//   node tools/legacy/entity-golden.js [outDir]      (default TestResults/legacy-recordings/entities)
 //
 // Runs, from ../back-end (DIB4T_LEGACY_ROOT), unchanged:
 //   - validations/entityValidation.js (Joi 14.3.1) on raw JSON bodies (JSON.parse, like express.json()) → the 400
@@ -28,7 +28,7 @@ const Module = require("module");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const BACKEND = path.resolve(process.env.DIB4T_LEGACY_ROOT || path.join(REPO_ROOT, ".."), "back-end");
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/entities"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/entities"));
 
 const legacyRequire = Module.createRequire(path.join(BACKEND, "index.js"));
 const _ = legacyRequire("lodash");

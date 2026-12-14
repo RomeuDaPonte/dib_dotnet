@@ -8,7 +8,7 @@ namespace Dib4t.Application.Budgets;
 
 /// <summary>
 /// Legacy <c>validations/budgetValidation.js</c> (Joi 14.3.1 + joi-objectid 3.0.1), checked against the legacy code
-/// (<c>tests/fixtures/legacy/budgets/budget-golden.json</c>): <c>validateNewBudget</c> (create and clone),
+/// (<c>tests/fixtures/golden/budgets/budget-golden.json</c>): <c>validateNewBudget</c> (create and clone),
 /// the schema <c>validateUpdateBudget</c> was meant to apply (D7: legacy skips it; the new app applies it), and
 /// <c>validateSearch</c>. Then D21 (ADR-0005): a new descriptive must not contain <c>/</c>. Strings the app
 /// stores are Unicode NFC (PLAN.md §4.3 rule 2).

@@ -6,7 +6,7 @@ namespace Dib4t.Infrastructure.Auth;
 
 /// <summary>
 /// bcrypt with the semantics of the legacy <b>bcryptjs 2.4.3</b> (PLAN.md §4.6), on BCrypt.Net-Next. Checked against
-/// hashes made by bcryptjs itself (<c>tests/fixtures/legacy/auth/auth-golden.json</c>): UTF-8 passwords, the 72-byte
+/// hashes made by bcryptjs itself (<c>tests/fixtures/golden/auth/auth-golden.json</c>): UTF-8 passwords, the 72-byte
 /// limit, <c>$2a$</c> and <c>$2b$</c>, any cost.
 /// </summary>
 internal sealed class BcryptPasswordHasher : IPasswordHasher

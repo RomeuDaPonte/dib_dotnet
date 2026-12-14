@@ -1,5 +1,10 @@
 # Budget list contract golden file (`budget-golden.json`)
 
+> **The new app's expected results** (decided 2026-12-14, PLAN.md §11). This file was first recorded from the legacy code,
+> as described below. The tests no longer compare with the legacy app: when a behavior of the new app changes on purpose,
+> edit the expected values here in the same change. `tools/legacy` now writes its recordings to
+> `TestResults/legacy-recordings/`, for reference only; they never replace these files.
+
 Written by `tools/legacy/legacy.sh budget-golden` (`tools/legacy/budget-golden.js`, Node 16). It runs the **unchanged
 legacy code** from `../back-end` offline: nothing is started (no database, no server, no network). `ssh2-promise` is
 replaced by a recorder before any legacy module loads, so the NAS is never contacted (the line

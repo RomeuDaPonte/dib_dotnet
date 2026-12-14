@@ -3,7 +3,7 @@
 // dialog), derived FROM THE LEGACY CODE by running the route handler itself. Nothing is started: no database, no
 // network, no legacy server, no SSH, no printer.
 //
-//   node tools/legacy/job-print-golden.js [outDir]      (default tests/fixtures/legacy/jobs)
+//   node tools/legacy/job-print-golden.js [outDir]      (default TestResults/legacy-recordings/jobs)
 //
 // The harness (./job-harness.js, shared with the other job golden files) runs, from ../back-end (DIB4T_LEGACY_ROOT),
 // unchanged: the Express handler of routes/job.js with a recording `res` (a thrown error is a 500 by Express),
@@ -32,7 +32,7 @@ const {
   jobShapes, budgetShapes, populatedBudget, run, goldenHeader,
 } = require("./job-harness");
 
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/jobs"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/jobs"));
 const BudgetRepository = legacyRequire("./repositories/budgetRepository");
 const PrinterSettingsRepository = legacyRequire("./repositories/printerSettingsRepository");
 const { PrinterSettings } = legacyRequire("./models/printerSettings");

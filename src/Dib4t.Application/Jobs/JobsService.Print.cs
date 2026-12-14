@@ -11,7 +11,7 @@ namespace Dib4t.Application.Jobs;
 public sealed partial class JobsService
 {
     /// <summary>
-    /// <c>POST print/:budgetId</c>, in the legacy order (checked against <c>tests/fixtures/legacy/jobs/job-print-golden.json</c>):
+    /// <c>POST print/:budgetId</c>, in the legacy order (checked against <c>tests/fixtures/golden/jobs/job-print-golden.json</c>):
     /// not Production (400 <see cref="JobMessages.PrintOnlyInProduction"/>, before anything else; legacy: <c>NODE_ENV</c>
     /// not <c>"prod"</c>) → the route id (400) → the body (400) → both templates <c>false</c> (400
     /// <see cref="JobMessages.ChooseTemplate"/>) → the budget (400 <see cref="JobMessages.BudgetMissing"/>) → its job (400

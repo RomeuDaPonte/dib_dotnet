@@ -3,7 +3,7 @@ namespace Dib4t.Application.Database;
 /// <summary>
 /// The legacy response texts of the backup/restore endpoints, byte for byte (<c>routes/database.js</c>,
 /// <c>helpers/backupFormat.js</c>, <c>repositories/databaseRepository.js</c>; recorded in
-/// <c>tests/fixtures/legacy/characterization/06-database.json</c>).
+/// <c>tests/fixtures/golden/characterization/06-database.json</c>).
 /// </summary>
 public static class BackupMessages
 {

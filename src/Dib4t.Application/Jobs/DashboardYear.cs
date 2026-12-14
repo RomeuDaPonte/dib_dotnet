@@ -7,7 +7,7 @@ namespace Dib4t.Application.Jobs;
 /// jobs with <c>startDate</c> in <c>[new Date(`${year}-01-01`), new Date(`${year}-12-31`)]</c>: UTC midnights, so
 /// 31 December after 00:00 is in no year (D10). <b>D10 fixed</b> (ADR-0005): the whole calendar year in the company's
 /// zone (<c>App:TimeZone</c>, Europe/Lisbon), <c>[1 January 00:00, 1 January of the next year 00:00)</c>, of the year
-/// <c>new Date(`${year}-01-01`)</c> gives in UTC. Checked against <c>tests/fixtures/legacy/jobs/job-dashboard-golden.json</c>.
+/// <c>new Date(`${year}-01-01`)</c> gives in UTC. Checked against <c>tests/fixtures/golden/jobs/job-dashboard-golden.json</c>.
 /// </summary>
 /// <remarks>
 /// A text either legacy date of which is invalid (<c>26</c>, <c>2026x</c>, <c>+275760</c>) is <c>null</c>: legacy's

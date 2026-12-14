@@ -6,7 +6,7 @@
 //   getByBudgetId/:budgetId.
 // Nothing is started: no database, no network, no legacy server, no SSH, no printer.
 //
-//   node tools/legacy/job-board-golden.js [outDir]      (default tests/fixtures/legacy/jobs)
+//   node tools/legacy/job-board-golden.js [outDir]      (default TestResults/legacy-recordings/jobs)
 //
 // Runs, from ../back-end (DIB4T_LEGACY_ROOT), unchanged:
 //   - the Express handlers of routes/job.js, verbatim, with a recording `res` and express-async-errors' behavior (a
@@ -32,7 +32,7 @@ const path = require("path");
 const fs = require("fs");
 const { REPO_ROOT, contacted, j, run, goldenHeader } = require("./job-harness");
 
-const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "tests/fixtures/legacy/jobs"));
+const OUT_DIR = path.resolve(process.argv[2] || path.join(REPO_ROOT, "TestResults/legacy-recordings/jobs"));
 
 // ---------------------------------------------------------------- cases
 const cases = [];

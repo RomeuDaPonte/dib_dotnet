@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- PLAN.md §3, §11.6–11.8: Playwright: new app E2E, legacy-vs-new comparison, layout matrix.
-       The harness (Harness/) starts the UNCHANGED legacy app on mongo:4.1.4 (tools/legacy/legacy.sh) and the new
-       app (in-process Kestrel) on its own mongo:9.0.8 (Testcontainers), loads the same seed backup into both, and
-       exposes page objects for both UIs (Pages/). -->
+  <!-- PLAN.md §3, §11.6–11.8: Playwright: new app E2E, layout matrix.
+       The harness (Harness/) starts the new app (in-process Kestrel) on its own mongo:9.0.8 (Testcontainers), loads
+       the seed backup into it, and exposes page objects for its UI (Pages/Blazor). No legacy comparison (§11 item 7). -->
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

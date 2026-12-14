@@ -46,7 +46,7 @@ public sealed class NewEntitiesPage(IPage page) : IEntitiesPage
     }
 }
 
-/// <summary>What the entity scenarios do, in either UI.</summary>
+/// <summary>What the entity scenarios do.</summary>
 public interface IEntitiesPage
 {
     /// <summary>The notifications (success and error), top right.</summary>

@@ -58,7 +58,7 @@ public sealed class NewSettingsPage(IPage page) : ISettingsPage
     }
 }
 
-/// <summary>What the settings scenarios do, in either UI.</summary>
+/// <summary>What the settings scenarios do.</summary>
 public interface ISettingsPage
 {
     /// <summary>The notifications (success and error), top right.</summary>

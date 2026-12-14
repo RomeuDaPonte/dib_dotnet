@@ -3,7 +3,7 @@ using Dib4t.Tests.Common;
 
 namespace Dib4t.Application.Tests.Common;
 
-/// <summary><c>tests/fixtures/legacy/settings/settings-golden.json</c>: what the legacy code answers (tools/legacy/settings-golden.js).</summary>
+/// <summary><c>tests/fixtures/golden/settings/settings-golden.json</c>: the expected answers (first recorded from the legacy code).</summary>
 internal static class SettingsGolden
 {
     public static JsonElement Root { get; } = JsonElement.Parse(File.ReadAllText(Fixtures.SettingsGolden));
