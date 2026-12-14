@@ -28,6 +28,8 @@ public interface IPaymentMethodsApi
 
     Task<ApiResult<PaymentMethodResponse>> AddAsync(string name);
 
+    Task<ApiResult<PaymentMethodResponse>> RenameAsync(string id, string name);
+
     Task<ApiResult<PaymentMethodResponse>> DeleteAsync(string id);
 }
 
@@ -73,6 +75,10 @@ public sealed class PaymentMethodsApi(HttpClient http) : IPaymentMethodsApi
 
     public Task<ApiResult<PaymentMethodResponse>> AddAsync(string name) =>
         ApiCalls.SendAsync<PaymentMethodResponse>(http, HttpMethod.Post, "api/entity/addPaymentMethod", new PaymentMethodRequest(name));
+
+    public Task<ApiResult<PaymentMethodResponse>> RenameAsync(string id, string name) =>
+        ApiCalls.SendAsync<PaymentMethodResponse>(http, HttpMethod.Put, "api/entity/updatePaymentMethod/" + Uri.EscapeDataString(id),
+            new PaymentMethodRequest(name));
 
     public Task<ApiResult<PaymentMethodResponse>> DeleteAsync(string id) =>
         ApiCalls.SendAsync<PaymentMethodResponse>(http, HttpMethod.Delete, "api/entity/deletePaymentMethod/" + Uri.EscapeDataString(id));

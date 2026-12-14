@@ -59,6 +59,7 @@ public sealed class ApiAuthorizationTests(AppWithMongo app) : IClassFixture<AppW
         ["POST /api/entity/search"] = 'T',
         ["GET /api/entity/{id}"] = 'T',
         ["POST /api/entity/addPaymentMethod"] = 'T',
+        ["PUT /api/entity/updatePaymentMethod/{paymentMethodId}"] = 'T',
         ["DELETE /api/entity/deletePaymentMethod/{paymentMethodId}"] = 'T',
 
         ["GET /api/prices"] = 'T',

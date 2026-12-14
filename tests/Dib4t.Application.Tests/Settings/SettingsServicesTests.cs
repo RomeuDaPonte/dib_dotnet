@@ -53,6 +53,25 @@ public sealed class SettingsServicesTests
     }
 
     [Fact]
+    public async Task Payment_methods_are_renamed_after_the_add_and_delete_checks()
+    {
+        var repository = Substitute.For<IPaymentMethodRepository>();
+        repository.FindByIdAsync(Id, Arg.Any<CancellationToken>()).Returns(new PaymentMethod(Id, "Cheque", 0));
+        repository.ExistsAsync("Transferência", Arg.Any<CancellationToken>()).Returns(true);
+        repository.RenameAsync(Id, "30 dias", Arg.Any<CancellationToken>()).Returns(new PaymentMethod(Id, "30 dias", 0));
+        var service = new PaymentMethodsService(repository, new RecordingLogger<PaymentMethodsService>());
+
+        (await service.RenameAsync("abc", Body("""{"name":"x"}"""), Cancellation)).Error.Should().Be(Error.Failure("Something failed."));
+        (await service.RenameAsync(Id, Body("{}"), Cancellation)).Error.Should().Be(Error.Validation("\"name\" is required"));
+        (await service.RenameAsync("0123456789abcdef01234567", Body("""{"name":"x"}"""), Cancellation)).Error.Should().Be(Error.Validation("Modo de pagamento não existe na base de dados"));
+        (await service.RenameAsync(Id, Body("""{"name":"Transferência"}"""), Cancellation)).Error.Should().Be(Error.Validation("Modo de pagamento com esse nome já está registado"));
+        (await service.RenameAsync(Id, Body("""{"name":"Cheque"}"""), Cancellation)).Value.Should().Be(new PaymentMethod(Id, "Cheque", 0), "the same name is no change");
+        (await service.RenameAsync(Id, Body("""{"name":"30 dias"}"""), Cancellation)).Value.Should().Be(new PaymentMethod(Id, "30 dias", 0));
+
+        await repository.Received(1).RenameAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Printers_check_the_id_before_the_body_and_answer_404()
     {
         var repository = Substitute.For<IPrinterSettingsRepository>();

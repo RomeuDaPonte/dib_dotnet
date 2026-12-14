@@ -98,6 +98,13 @@ internal sealed class MongoPaymentMethodRepository(IMongoDatabase database) : IP
         return ToDomain(document);
     }
 
+    public async Task<PaymentMethod?> RenameAsync(string id, string name, CancellationToken cancellationToken)
+    {
+        var document = await _methods.FindOneAndUpdateAsync(ById(id), Builders<PaymentMethodDocument>.Update.Set(m => m.Name, name),
+            new FindOneAndUpdateOptions<PaymentMethodDocument> { ReturnDocument = ReturnDocument.After }, cancellationToken);
+        return document is null ? null : ToDomain(document);
+    }
+
     public async Task<PaymentMethod?> DeleteAsync(string id, CancellationToken cancellationToken)
     {
         var document = await _methods.FindOneAndDeleteAsync(ById(id), cancellationToken: cancellationToken);

@@ -69,6 +69,14 @@ public sealed class EntityController(EntitiesService entities, PaymentMethodsSer
         return error ?? Answer(await paymentMethods.AddAsync(body, cancellationToken), ToResponse);
     }
 
+    /// <summary>New-app route (Settings → M/Pagamento edit): <c>{ name }</c> renames the method.</summary>
+    [HttpPut("updatePaymentMethod/{paymentMethodId}")]
+    public async Task<IActionResult> UpdatePaymentMethod(string paymentMethodId, CancellationToken cancellationToken)
+    {
+        var (body, error) = await ReadJsonBodyAsync();
+        return error ?? Answer(await paymentMethods.RenameAsync(paymentMethodId, body, cancellationToken), ToResponse);
+    }
+
     [HttpDelete("deletePaymentMethod/{paymentMethodId}")]
     public async Task<IActionResult> DeletePaymentMethod(string paymentMethodId, CancellationToken cancellationToken) =>
         Answer(await paymentMethods.DeleteAsync(paymentMethodId, cancellationToken), ToResponse);

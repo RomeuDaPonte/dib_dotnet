@@ -1,32 +1,45 @@
 @inject IPaymentMethodsApi PaymentMethods
 @inject ISnackbar Snackbar
 
-@* Legacy settings/paymentMethods.jsx: "Adicinar" (legacy label kept) adds on Enter; the list deletes per item. Long
-   names wrap (up to 109 characters in the real data, §4.5 item 7). *@
-<MudGrid Justify="Justify.SpaceAround" Class="settings-grid">
-    <MudItem xs="12" sm="5">
-        <MudTextField T="string" @bind-Value="_name" Immediate="true" OnKeyDown="AddOnEnterAsync" Label="Adicinar" InputId="payment-method-new"
-                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Add" />
-    </MudItem>
-    <MudItem xs="12" sm="5">
-        <ul class="settings-list" aria-label="Modos de pagamento">
-            @foreach (var method in _methods)
-            {
-                <li class="settings-list-item">
-                    <div class="settings-list-row">
-                        <MudAvatar Size="Size.Medium"><MudIcon Icon="@Icons.Material.Filled.Payment" /></MudAvatar>
+@* Legacy settings/paymentMethods.jsx: "Adicinar" (legacy label kept) adds on Enter; the list deletes per item. Two
+   cards in the cardless tab panel (.page-stack, 1rem apart), like Utilizadores: the add field heads the list, which
+   spans the full width. New app: each item is renamed in place (Enter or ✓ saves, Escape or ✕ cancels). Long names
+   wrap (up to 109 characters in the real data, §4.5 item 7). *@
+<MudPaper Elevation="1" Class="settings-toolbar">
+    <MudTextField T="string" @bind-Value="_name" Immediate="true" OnKeyDown="AddOnEnterAsync" Label="Adicinar" InputId="payment-method-new"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Add" Margin="Margin.Normal" Class="settings-filter" />
+</MudPaper>
+<MudPaper Elevation="1">
+    <ul class="settings-list" aria-label="Modos de pagamento">
+        @foreach (var method in _methods)
+        {
+            <li class="settings-list-item" @key="method.Id">
+                <div class="settings-list-row">
+                    <MudAvatar Size="Size.Medium"><MudIcon Icon="@Icons.Material.Filled.Payment" /></MudAvatar>
+                    @if (_editingId == method.Id)
+                    {
+                        <MudTextField T="string" @bind-Value="_editName" Immediate="true" OnKeyDown="EditKeyDownAsync" Label="Nome"
+                                      InputId="payment-method-edit" AutoFocus="true" Class="settings-list-text" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Check" aria-label="@($"Guardar {method.Name}")" OnClick="SaveEditAsync" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Close" aria-label="Cancelar" OnClick="CancelEdit" />
+                    }
+                    else
+                    {
                         <span class="settings-list-text">@method.Name</span>
+                        <MudIconButton Icon="@Icons.Material.TwoTone.Edit" aria-label="@($"Editar {method.Name}")" OnClick="() => StartEdit(method)" />
                         <MudIconButton Icon="@Icons.Material.TwoTone.DeleteOutline" aria-label="@($"Apagar {method.Name}")" OnClick="() => DeleteAsync(method)" />
-                    </div>
-                </li>
-            }
-        </ul>
-    </MudItem>
-</MudGrid>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+</MudPaper>
 
 @code {
     private List<PaymentMethodResponse> _methods = [];
     private string? _name = string.Empty;
+    private string? _editingId;
+    private string? _editName;
 
     protected override async Task OnInitializedAsync()
     {
@@ -53,6 +66,55 @@
         {
             _methods.Add(result.Value!);
             _name = string.Empty;
+        }
+        else if (!result.IsUnexpected)
+        {
+            Snackbar.Add(result.ErrorText!, Severity.Error);
+        }
+    }
+
+    private void StartEdit(PaymentMethodResponse method)
+    {
+        _editingId = method.Id;
+        _editName = method.Name;
+    }
+
+    private void CancelEdit()
+    {
+        _editingId = null;
+        _editName = null;
+    }
+
+    private async Task EditKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SaveEditAsync();
+        }
+        else if (e.Key == "Escape")
+        {
+            CancelEdit();
+        }
+    }
+
+    /// <summary>The answer replaces the item in place; an error (name taken, empty) keeps the field open.</summary>
+    private async Task SaveEditAsync()
+    {
+        if (_editingId is not { } id)
+        {
+            return;
+        }
+
+        var result = await PaymentMethods.RenameAsync(id, _editName ?? string.Empty);
+        if (result.IsSuccess)
+        {
+            var index = _methods.FindIndex(m => m.Id == id);
+            if (index >= 0)
+            {
+                _methods[index] = result.Value!;
+            }
+
+            CancelEdit();
         }
         else if (!result.IsUnexpected)
         {

@@ -142,6 +142,29 @@ public sealed class SettingsTabsTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Payment_methods_are_renamed_in_place()
+    {
+        _methods.RenameAsync("5f1e9a2b3c4d5e6f70819301", "Cheque").Returns(ApiResult.Failure<PaymentMethodResponse>(HttpStatusCode.BadRequest, "Modo de pagamento com esse nome já está registado"));
+        _methods.RenameAsync("5f1e9a2b3c4d5e6f70819301", "30 dias").Returns(ApiResult.Success(new PaymentMethodResponse("5f1e9a2b3c4d5e6f70819301", "30 dias", 0)));
+        var tab = Render<PaymentMethodsTab>();
+
+        await tab.Find("button[aria-label='Editar Pronto pagamento']").ClickAsync(new MouseEventArgs());
+        await tab.Find("#payment-method-edit").InputAsync(new ChangeEventArgs { Value = "Cheque" });
+        await tab.Find("#payment-method-edit").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        tab.FindAll("#payment-method-edit").Should().ContainSingle("a refused name keeps the field open");
+        await tab.Find("#payment-method-edit").InputAsync(new ChangeEventArgs { Value = "30 dias" });
+        await tab.Find("button[aria-label='Guardar Pronto pagamento']").ClickAsync(new MouseEventArgs());
+
+        tab.WaitForAssertion(() => tab.FindAll("button[aria-label='Editar 30 dias']").Should().ContainSingle());
+        tab.FindAll("#payment-method-edit").Should().BeEmpty();
+        Snackbar.ShownSnackbars.Should().Contain(s => s.Message == "Modo de pagamento com esse nome já está registado");
+
+        await tab.Find("button[aria-label='Editar 30 dias']").ClickAsync(new MouseEventArgs());
+        await tab.Find("#payment-method-edit").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+        tab.FindAll("#payment-method-edit").Should().BeEmpty("Escape cancels");
+    }
+
+    [Fact]
     public async Task Printers_are_listed_edited_and_saved_with_the_legacy_texts()
     {
         _printers.UpdateAsync("5f1e9a2b3c4d5e6f70819401", Arg.Any<PrinterSettingsRequest>())

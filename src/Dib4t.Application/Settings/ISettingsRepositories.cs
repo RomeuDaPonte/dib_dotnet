@@ -32,6 +32,9 @@ public interface IPaymentMethodRepository
     /// <summary>Inserts <c>{ _id, name, __v: 0 }</c>.</summary>
     Task<PaymentMethod> InsertAsync(string name, CancellationToken cancellationToken);
 
+    /// <summary>Sets the name (<c>__v</c> kept): the updated document, or <c>null</c> when there is none.</summary>
+    Task<PaymentMethod?> RenameAsync(string id, string name, CancellationToken cancellationToken);
+
     /// <summary>Legacy <c>findByIdAndDelete</c>: the deleted document, or <c>null</c>.</summary>
     Task<PaymentMethod?> DeleteAsync(string id, CancellationToken cancellationToken);
 }

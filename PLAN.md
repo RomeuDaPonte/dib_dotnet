@@ -410,7 +410,7 @@ Auth column: **A** = anonymous, **T** = token, **S** = token + `canSeeDefinicoes
 | Entity | `GET getAll`, `getallclients`, `getentityTypes`, `getAllPaymentConditions`, `GET /:id` | T | clients = type Cliente or Cliente e Fornecedor, sorted by name |
 | | `POST /api/entity`, `PUT /api/entity/:id` | T | unique name on create ("Nome de entidade já registado") |
 | | `POST /api/entity/search` | T | AND of prefix (`^`) case-insensitive regex on name, fiscalNumber, location, address, zipCode |
-| | `POST addPaymentMethod`, `DELETE deletePaymentMethod/:id` | T | unique name |
+| | `POST addPaymentMethod`, `PUT updatePaymentMethod/:id` (new app: rename), `DELETE deletePaymentMethod/:id` | T | unique name |
 | Prices | `GET /api/prices` (T), `POST /api/prices` (S) | | pick fields only (no `_id`) |
 | Printers | `GET /`, `GET /:templateName`, `POST /`, `PUT /:id`, `DELETE /:id` under `/api/printer-settings` | S | IP + port + template validation |
 | Job | `POST /api/job` | T | see §7.3; prod NAS + print |
@@ -988,7 +988,8 @@ NAS / server host (AMD RX-421ND, x86-64)
 - Config through env vars: `Mongo__ConnectionString`, `Jwt__Key`, `Nas__Enabled`, `Nas__Host`, `Nas__UserName`, `Nas__Password`, `Nas__HostFingerprint` (README "NAS folders"), `LabelPrinter__Enabled` (README "Job folders and label printers"), Kestrel URL.
 - Container user without root privileges, health check, log volume (SQLite log store, a few hundred MB for 30 days, capped by `Logs:MaxSizeMB`). Set `Logs:Cleanup:TimeZone` (default `Europe/Lisbon`); the container clock stays UTC.
 - Rollback: users go back to the old app, which was never changed. (After the switch-over, work done in the new app would have to be re-entered; the new app's own backups keep it.)
-- Backups of the new database: the backup feature in the UI (download `.dibbak`), plus a **scheduled backup inside the app** (`BackgroundService`, daily at a configurable time, default **03:00**, after the 02:00 log cleanup) that writes a `.dibbak` to the mounted NAS folder and keeps the last N files (`Backup:Schedule`, `Backup:Keep`). No extra container. **Built 2026-12-06** (`ScheduledBackupService`, `Backup:Schedule:*`, `Backup:Keep` = 5; README "Scheduled backup"). Production files and runbook: `deploy/` (`deploy/README.md`).
+- Backups of the new database: the backup feature in the UI (download `.dibbak`), plus a **scheduled backup inside the app** (`BackgroundService`, daily at a configurable time, default **03:00**, after the 02:00 log cleanup) that writes a `.dibbak` to the mounted NAS folder and keeps the last N files (`Backup:Schedule`, `Backup:Keep`). No extra container.
+ **Built 2026-12-06** (`ScheduledBackupService`, `Backup:Schedule:*`, `Backup:Keep` = 5; README "Scheduled backup"). Production files and runbook: `deploy/` (`deploy/README.md`).
 
 ---
 
