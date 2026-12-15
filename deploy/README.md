@@ -282,3 +282,31 @@ Users go back to the old app at `:4000`, which was never changed and holds the d
 the new app since then has to be typed in again there; the new app's backups keep it. After the password change the old
 app cannot reach the NAS folders: give it the new password in its configuration, or set the old one back in QTS.
 `docker compose down` stops the new app and keeps its database and logs; `docker compose down -v` also deletes them.
+
+
+Resumo feito por Romeu:
+Alterar a versão, tag </Version>. No ficheiro Directory.Build.props, que está no root
+
+Criar o tar file com versão:
+docker build -t dib4t-dotnet:1.0.2 .
+
+Salvar o tar file
+docker image save -o dib4t-dotnet-1.0.2.tar dib4t-dotnet:1.0.2
+
+Copiar o tar file para o NAS: exemplo de como copiar para o NAS:
+scp dib4t-dotnet-1.0.2.tar webapp@192.168.2.10:/share/DIB4TwebApp
+
+Entrar no Nas por SSH e copiar para o container station
+/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker load -i /share/DIB4TwebApp/dib4t-dotnet-1.0.2.tar
+
+Atualizar a versão no ficheiro .env
+sed -i 's/^DIB4T_VERSION=.*/DIB4T_VERSION=1.0.2/' .env
+
+Verificar se a nova versão foi atualizada
+grep DIB4T_VERSION .env        # should show DIB4T_VERSION=1.0.2
+
+Atualiza o container, o que faz com que a app atualize também
+docker compose up -d           # recreates dib4t-app with the new image
+
+Verifica o estado do container. 
+docker compose ps              # wait for dib4t-app to show "healthy"
