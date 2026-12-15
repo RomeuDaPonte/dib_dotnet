@@ -62,12 +62,14 @@ internal sealed partial class LogCleanupService(
                 await RunOnceAsync(stoppingToken);
             }
 
+            DateTimeOffset? previous = null;
             while (!stoppingToken.IsCancellationRequested)
             {
                 var now = time.GetUtcNow();
-                var next = LogCleanupSchedule.NextRun(now, zone, settings.Cleanup.At);
+                var next = LogCleanupSchedule.NextRun(now, previous, zone, settings.Cleanup.At);
                 await Task.Delay(next - now, time, stoppingToken);
                 await RunOnceAsync(stoppingToken);
+                previous = next; // a wake-up a few ms early must not make the same 02:00 due again
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

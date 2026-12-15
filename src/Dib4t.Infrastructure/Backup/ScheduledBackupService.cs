@@ -84,12 +84,14 @@ internal sealed partial class ScheduledBackupService(
                 await RunOnceAsync(stoppingToken);
             }
 
+            DateTimeOffset? previous = null;
             while (!stoppingToken.IsCancellationRequested)
             {
                 var now = time.GetUtcNow();
-                var next = LogCleanupSchedule.NextRun(now, zone, settings.Schedule.At);
+                var next = LogCleanupSchedule.NextRun(now, previous, zone, settings.Schedule.At);
                 await Task.Delay(next - now, time, stoppingToken);
                 await RunOnceAsync(stoppingToken);
+                previous = next; // a wake-up a few ms early must not make the same 03:00 due again
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

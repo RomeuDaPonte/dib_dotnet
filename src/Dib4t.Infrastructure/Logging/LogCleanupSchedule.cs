@@ -24,6 +24,16 @@ internal static class LogCleanupSchedule
     }
 
     /// <summary>
+    /// The next run after the one due at <paramref name="previous"/> (<see langword="null"/> before the first): the
+    /// first instant after both <paramref name="now"/> and <paramref name="previous"/>. A timer can wake a little
+    /// before its due time (it counts elapsed ticks while <paramref name="now"/> is the wall clock, which NTP adjusts),
+    /// and from <c>02:59:59.990</c> the next <c>03:00</c> is the same one again: counting from the run just done
+    /// keeps a daily job to one run a day.
+    /// </summary>
+    public static DateTimeOffset NextRun(DateTimeOffset now, DateTimeOffset? previous, TimeZoneInfo zone, TimeOnly at) =>
+        NextRun(previous is { } done && done > now ? done : now, zone, at);
+
+    /// <summary>
     /// Entries older than this are deleted: <paramref name="now"/>'s local date and time minus
     /// <paramref name="months"/> calendar months (<see cref="DateTime.AddMonths"/>: 2027-03-31 02:00 → 2027-02-28 02:00).
     /// </summary>

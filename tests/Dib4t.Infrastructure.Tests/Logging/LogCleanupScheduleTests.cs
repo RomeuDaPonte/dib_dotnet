@@ -25,6 +25,15 @@ public sealed class LogCleanupScheduleTests
     public void Next_run_is_the_next_local_02_00(string now, string expected) =>
         LogCleanupSchedule.NextRun(Utc(now), Lisbon, TwoAm).Should().Be(Utc(expected));
 
+    [Theory]
+    [InlineData("2027-01-15T01:59:59.990Z", "2027-01-15T02:00:00Z", "2027-01-16T02:00:00Z")] // the timer woke 10 ms early
+    [InlineData("2027-01-15T01:58:00Z", "2027-01-15T02:00:00Z", "2027-01-16T02:00:00Z")] // the wall clock was set back
+    [InlineData("2027-01-15T02:00:00.050Z", "2027-01-15T02:00:00Z", "2027-01-16T02:00:00Z")] // on time
+    [InlineData("2027-01-17T10:00:00Z", "2027-01-15T02:00:00Z", "2027-01-18T02:00:00Z")] // long after: from now
+    [InlineData("2027-01-15T01:00:00Z", null, "2027-01-15T02:00:00Z")] // no run yet
+    public void Next_run_after_a_run_is_never_the_same_run_again(string now, string? previous, string expected) =>
+        LogCleanupSchedule.NextRun(Utc(now), previous is null ? null : Utc(previous), Lisbon, TwoAm).Should().Be(Utc(expected));
+
     [Fact]
     public void There_is_exactly_one_run_every_day_of_a_year_with_both_DST_changes()
     {
