@@ -139,6 +139,11 @@ public sealed class JobController(JobsService jobs, IHostEnvironment environment
     public async Task<IActionResult> ValidTryOnFirstTestCounters(string year, CancellationToken cancellationToken) =>
         Answer(await jobs.CountValidTryOnFirstTestAsync(year, cancellationToken), c => new ValidTryCountersResponse(c.One, c.Two, c.Three));
 
+    /// <summary><c>GET getMonthlyCountsByYear/:year</c>: the dashboard's line chart (jobs created and new budgets per month).</summary>
+    [HttpGet("getMonthlyCountsByYear/{year:int}")]
+    public async Task<IActionResult> MonthlyCounts(int year, CancellationToken cancellationToken) =>
+        Answer(await jobs.CountMonthlyAsync(year, cancellationToken), c => new MonthlyCountsResponse(c.Jobs, c.Budgets));
+
     [HttpGet("getUnfinished")]
     public async Task<IActionResult> Unfinished(CancellationToken cancellationToken) =>
         Ok((await jobs.ListUnfinishedAsync(cancellationToken)).Select(JobResponses.Listed));

@@ -39,6 +39,13 @@ public interface IJobRepository
     Task<ValidTryCounters> CountValidTryOnFirstTestAsync(long fromTime, long toTime, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The dashboard's line chart: the jobs whose <c>startDate</c> (their creation time) is a date in each
+    /// <c>[boundaries[i], boundaries[i + 1])</c> (UTC); one count per interval (a missing, <c>null</c> or text
+    /// <c>startDate</c> is in none).
+    /// </summary>
+    Task<IReadOnlyList<int>> CountStartedByIntervalAsync(IReadOnlyList<DateTime> boundaries, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Legacy <c>getByBudgetNumber</c>: the first job (natural order) whose budget has <paramref name="budgetNumber"/>,
     /// with its budget (not its client or author); <c>null</c> when none.
     /// </summary>
@@ -77,6 +84,9 @@ public enum JobPopulation
 
 /// <summary>The dashboard's counters: jobs whose assembly was valid on the first, second or third test.</summary>
 public sealed record ValidTryCounters(int One, int Two, int Three);
+
+/// <summary>The dashboard's line chart: per month (January first), the jobs created and the new budgets.</summary>
+public sealed record MonthlyCounts(IReadOnlyList<int> Jobs, IReadOnlyList<int> Budgets);
 
 /// <summary>Which jobs a list or count reads.</summary>
 /// <param name="States">Only these states; <c>null</c> = every state.</param>

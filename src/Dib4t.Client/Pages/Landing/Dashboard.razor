@@ -11,21 +11,45 @@
    green), transparent background. Only for canSeeDashboard, like the menu entry (the API is open to every signed-in
    user, as legacy). The year is the browser's (legacy new Date().getFullYear()); the pie scales to the page width,
    its legend goes below it when narrow (§8.4; legacy: a fixed 600px). Nothing is shown until the counters are loaded,
-   as legacy. *@
+   as legacy.
+   Above it (not in legacy): the monthly line chart, jobs created (green) and new budgets (blue) per month of a year,
+   the current local year at first, another one chosen with the year-only picker (calendar icon). *@
 @if (Session.User?.HasRole(RoleNames.CanSeeDashboard) != true)
 {
     <p class="settings-denied">@AuthTexts.NoPermission</p>
 }
-else if (_counters is { } counters)
+else
 {
-    <div class="dashboard-chart" data-testid="dashboard-chart" data-counters="@($"{counters.ThreeCounter},{counters.TwoCounter},{counters.OneCounter}")">
-        @* Google Charts draws nothing for a pie of only zeros (no slice, legend or text): neither does this page. *@
-        @if (counters.OneCounter + counters.TwoCounter + counters.ThreeCounter > 0)
+    <section class="dashboard-monthly" data-testid="dashboard-monthly" data-year="@_year">
+        <div class="dashboard-monthly-header">
+            @* A year-only picker: it opens on the years, and with the month and day fixed a click on a year chooses it. *@
+            <MudDatePicker Label="Ano" Date="@(new DateTime(_year, 1, 1))" DateChanged="OnYearChangedAsync"
+                           OpenTo="OpenTo.Year" FixMonth="1" FixDay="1" DateFormat="yyyy" TitleDateFormat="yyyy"
+                           MinDate="@(new DateTime(FirstYear, 1, 1))" MaxDate="@(new DateTime(_currentYear, 12, 31))"
+                           Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.CalendarMonth" AdornmentAriaLabel="Escolher o ano"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Class="dashboard-year" data-testid="dashboard-year" />
+        </div>
+        @if (_monthly is { } monthly)
         {
-            <MudChart T="double" ChartType="ChartType.Pie" ChartSeries="@_series" ChartLabels="@Labels" ChartOptions="@_options"
-                      LegendPosition="Position.Right" Width="100%" Height="100%" MatchBoundsToSize="true" />
+            <div class="dashboard-line-chart" data-testid="dashboard-line-chart"
+                 data-jobs="@string.Join(',', monthly.Jobs)" data-budgets="@string.Join(',', monthly.Budgets)">
+                <MudChart T="double" ChartType="ChartType.Line" ChartSeries="@_lineSeries" ChartLabels="@Months" ChartOptions="@_lineOptions"
+                          LegendPosition="Position.Bottom" Width="100%" Height="350px" />
+            </div>
         }
-    </div>
+    </section>
+
+    @if (_counters is { } counters)
+    {
+        <div class="dashboard-chart" data-testid="dashboard-chart" data-counters="@($"{counters.ThreeCounter},{counters.TwoCounter},{counters.OneCounter}")">
+            @* Google Charts draws nothing for a pie of only zeros (no slice, legend or text): neither does this page. *@
+            @if (counters.OneCounter + counters.TwoCounter + counters.ThreeCounter > 0)
+            {
+                <MudChart T="double" ChartType="ChartType.Pie" ChartSeries="@_series" ChartLabels="@Labels" ChartOptions="@_options"
+                          LegendPosition="Position.Right" Width="100%" Height="100%" MatchBoundsToSize="true" />
+            }
+        </div>
+    }
 }
 
 @code {
@@ -35,11 +59,37 @@ else if (_counters is { } counters)
     /// <summary>The legacy <c>colors</c> option, per slice.</summary>
     public static readonly string[] Palette = ["#ff0000", "#ffa500", "#008000"];
 
+    /// <summary>The line chart's x axis.</summary>
+    public static readonly string[] Months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+    /// <summary>The line chart's series, in this order.</summary>
+    public static readonly string[] LineSeriesNames = ["Obras criadas", "Orçamentos"];
+
+    /// <summary>The line chart's colors: jobs green, budgets blue.</summary>
+    public static readonly string[] LinePalette = ["#008000", "#1e88e5"];
+
+    /// <summary>The first year the picker offers.</summary>
+    public const int FirstYear = 2000;
+
     private readonly PieChartOptions _options = new() { ChartPalette = Palette, ShowLegend = true, ShowToolTips = true };
+
+    private readonly LineChartOptions _lineOptions = new()
+    {
+        ChartPalette = LinePalette, ShowLegend = true, ShowToolTips = true, ShowDataMarkers = true, LineStrokeWidth = 3,
+        YAxisRequireZeroPoint = true, YAxisFormat = "0", YAxisLines = true, XAxisLines = false,
+    };
 
     private ValidTryCountersResponse? _counters;
 
     private List<ChartSeries<double>> _series = [];
+
+    private MonthlyCountsResponse? _monthly;
+
+    private List<ChartSeries<double>> _lineSeries = [];
+
+    private int _currentYear;
+
+    private int _year;
 
     protected override async Task OnInitializedAsync()
     {
@@ -48,11 +98,51 @@ else if (_counters is { } counters)
             return;
         }
 
-        var answer = await Jobs.ValidTryOnFirstTestCountersAsync(Time.GetLocalNow().Year);
+        _currentYear = _year = Time.GetLocalNow().Year;
+        var monthly = LoadMonthlyAsync(_year);
+        var answer = await Jobs.ValidTryOnFirstTestCountersAsync(_currentYear);
         if (answer is { IsSuccess: true, Value: { } counters })
         {
             _counters = counters;
             _series = [new() { Name = "Valida no primeiro teste", Data = new double[] { counters.ThreeCounter, counters.TwoCounter, counters.OneCounter } }];
+        }
+
+        await monthly;
+    }
+
+    private async Task OnYearChangedAsync(DateTime? date)
+    {
+        if (date is not { Year: var year } || year == _year)
+        {
+            return;
+        }
+
+        _year = year;
+        await LoadMonthlyAsync(year);
+    }
+
+    /// <summary>The line chart of <paramref name="year"/>; an answer for a year no longer chosen is dropped, a failure shows no chart.</summary>
+    private async Task LoadMonthlyAsync(int year)
+    {
+        var answer = await Jobs.MonthlyCountsAsync(year);
+        if (year != _year)
+        {
+            return;
+        }
+
+        if (answer is { IsSuccess: true, Value: { } monthly })
+        {
+            _monthly = monthly;
+            _lineSeries =
+            [
+                new() { Name = LineSeriesNames[0], Data = monthly.Jobs.Select(n => (double)n).ToArray() },
+                new() { Name = LineSeriesNames[1], Data = monthly.Budgets.Select(n => (double)n).ToArray() },
+            ];
+        }
+        else
+        {
+            _monthly = null;
+            _lineSeries = [];
         }
     }
 }

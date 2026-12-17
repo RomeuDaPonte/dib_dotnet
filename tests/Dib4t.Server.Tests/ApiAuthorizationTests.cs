@@ -84,6 +84,7 @@ public sealed class ApiAuthorizationTests(AppWithMongo app) : IClassFixture<AppW
         ["GET /api/job/getById/{jobId}"] = 'T',
         ["GET /api/job/getCounts"] = 'T',
         ["GET /api/job/getValidTryOnFirstTestCountersByYear/{year}"] = 'T',
+        ["GET /api/job/getMonthlyCountsByYear/{year:int}"] = 'T',
         ["GET /api/job/getUnfinished"] = 'T',
         ["GET /api/job/getAll"] = 'T',
         ["GET /api/job/getByState/{state}"] = 'T',
@@ -162,11 +163,12 @@ public sealed class ApiAuthorizationTests(AppWithMongo app) : IClassFixture<AppW
             : '?';
     }
 
-    /// <summary>The method and a concrete path: every route parameter is a valid ObjectId.</summary>
+    /// <summary>The method and a concrete path: every route parameter is a valid ObjectId (an <c>int</c> one is a year).</summary>
     private static (HttpMethod Method, string Path) Request(string endpoint)
     {
         var space = endpoint.IndexOf(' ', StringComparison.Ordinal);
-        var path = System.Text.RegularExpressions.Regex.Replace(endpoint[(space + 1)..], @"\{[^}]+\}", AnyId);
+        var path = System.Text.RegularExpressions.Regex.Replace(endpoint[(space + 1)..], @"\{[^}]+:int\}", "2026");
+        path = System.Text.RegularExpressions.Regex.Replace(path, @"\{[^}]+\}", AnyId);
         return (new HttpMethod(endpoint[..space]), path);
     }
 }

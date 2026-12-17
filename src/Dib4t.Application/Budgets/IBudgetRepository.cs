@@ -32,6 +32,12 @@ public interface IBudgetRepository
     /// <summary>Legacy <c>getBudgetCountForThisYear</c>: distinct budget numbers with a document dated from <paramref name="from"/> on.</summary>
     Task<int> CountNumbersSinceAsync(DateTime from, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The dashboard's line chart: the new budgets (revision 0, so a revision is not another budget; a clone is) whose
+    /// <c>date</c> is in each <c>[boundaries[i], boundaries[i + 1])</c> (UTC); one count per interval.
+    /// </summary>
+    Task<IReadOnlyList<int>> CountNewByIntervalAsync(IReadOnlyList<DateTime> boundaries, CancellationToken cancellationToken);
+
     /// <summary>Whether any document has this number (the numbering's collision guard, PLAN.md §4.7).</summary>
     Task<bool> NumberExistsAsync(string budgetNumber, CancellationToken cancellationToken);
 

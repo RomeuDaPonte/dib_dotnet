@@ -172,6 +172,9 @@ internal sealed class MongoJobRepository(IMongoDatabase database) : IJobReposito
         return new ValidTryCounters(counts[0], counts[1], counts[2]);
     }
 
+    public Task<IReadOnlyList<int>> CountStartedByIntervalAsync(IReadOnlyList<DateTime> boundaries, CancellationToken cancellationToken) =>
+        IntervalCounts.CountAsync(_raw, new BsonDocument(), "startDate", boundaries, cancellationToken);
+
     public async Task<PopulatedJob?> FindByBudgetNumberAsync(string budgetNumber, CancellationToken cancellationToken)
     {
         // Legacy: Job.find().populate("budget") (every job and its budget) and the first job (natural order) whose budget

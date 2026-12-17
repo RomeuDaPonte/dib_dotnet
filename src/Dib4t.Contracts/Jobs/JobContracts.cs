@@ -140,6 +140,9 @@ public sealed record JobCountsResponse(
 /// <summary><c>GET /api/job/getValidTryOnFirstTestCountersByYear/:year</c>: the dashboard's pie chart.</summary>
 public sealed record ValidTryCountersResponse(int OneCounter, int TwoCounter, int ThreeCounter);
 
+/// <summary><c>GET /api/job/getMonthlyCountsByYear/:year</c>: the dashboard's line chart, twelve counts each (January first).</summary>
+public sealed record MonthlyCountsResponse(IReadOnlyList<int> Jobs, IReadOnlyList<int> Budgets);
+
 /// <summary><c>PATCH /api/job/dueDate/:jobId</c> body (the date input's <c>yyyy-MM-dd</c>).</summary>
 public sealed record JobDueDateRequest(string DueDate);
 

@@ -26,6 +26,30 @@ public sealed partial class JobsService
         return await jobs.CountValidTryOnFirstTestAsync(range.From, range.To, cancellationToken);
     }
 
+    /// <summary>The first and last year <see cref="CountMonthlyAsync"/> accepts.</summary>
+    public const int FirstChartYear = 1900, LastChartYear = 9998;
+
+    /// <summary>
+    /// The dashboard's line chart: for each month of <paramref name="year"/> (in the company's zone), the jobs created
+    /// (<c>startDate</c>) and the new budgets (revision 0, by <c>date</c>). A year outside
+    /// <see cref="FirstChartYear"/>–<see cref="LastChartYear"/> is a 400.
+    /// </summary>
+    public async Task<Result<MonthlyCounts>> CountMonthlyAsync(int year, CancellationToken cancellationToken)
+    {
+        if (year is < FirstChartYear or > LastChartYear)
+        {
+            return new Error(ErrorKind.Validation, $"O ano deve estar entre {FirstChartYear} e {LastChartYear}.");
+        }
+
+        var zone = options.Value.FindTimeZone() ?? TimeZoneInfo.Utc;
+        var boundaries = Enumerable.Range(0, 13)
+            .Select(i => TimeZoneInfo.ConvertTimeToUtc(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Unspecified).AddMonths(i), zone))
+            .ToArray();
+        var createdJobs = await jobs.CountStartedByIntervalAsync(boundaries, cancellationToken);
+        var newBudgets = await budgets.CountNewByIntervalAsync(boundaries, cancellationToken);
+        return new MonthlyCounts(createdJobs, newBudgets);
+    }
+
     [LoggerMessage(EventId = 173, Level = LogLevel.Warning, Message = "Dashboard counters of the year {Year} not counted (legacy 500): {Reason}")]
     private partial void LogCountersRefused(string year, string reason);
 }

@@ -415,7 +415,7 @@ Auth column: **A** = anonymous, **T** = token, **S** = token + `canSeeDefinicoes
 | Printers | `GET /`, `GET /:templateName`, `POST /`, `PUT /:id`, `DELETE /:id` under `/api/printer-settings` | S | IP + port + template validation |
 | Job | `POST /api/job` | T | see §7.3; prod NAS + print |
 | | `PUT /api/job/statistics/:jobId` | T | state-transition workflow (§7.3); `405 {reason, updatedJob}` when billing < 100 % |
-| | `GET getById/:id`, `GET /:jobId`, `getCounts`, `getUnfinished`, `getAll` (limit 10000), `getByState/:state`, `getByBudgetNumber/:n`, `getByBudgetId/:budgetId` (returns the id only), `getValidTryOnFirstTestCountersByYear/:year` | T | priority ordering High → Mid → other; `billed`/`forInvoicing` lists are not re-ordered |
+| | `GET getById/:id`, `GET /:jobId`, `getCounts`, `getUnfinished`, `getAll` (limit 10000), `getByState/:state`, `getByBudgetNumber/:n`, `getByBudgetId/:budgetId` (returns the id only), `getValidTryOnFirstTestCountersByYear/:year`, `getMonthlyCountsByYear/:year` (dashboard line chart; not in legacy) | T | priority ordering High → Mid → other; `billed`/`forInvoicing` lists are not re-ordered |
 | | `PATCH dueDate/:id`, `statisticsDates/:id`, `register/:id`, `state/:id`, `changeJobPriority/:id`, `singleProperty/:id`, `updateVerifications/:id` | T | see §7.3 |
 | | `POST /api/job/print/:budgetId` | T | prod only |
 | Database | `GET /api/database/info`, `GET /api/database/backup`, `POST /api/database/restore` | S | §7.6 |

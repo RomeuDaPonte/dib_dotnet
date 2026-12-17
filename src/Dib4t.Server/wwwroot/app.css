@@ -2300,6 +2300,22 @@ body {
   margin: 0 auto;
 }
 
+/* Dashboard's monthly line chart (above the pie, same width): the year picker on the right of its header. */
+.dashboard-monthly {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto 2rem;
+}
+
+.dashboard-monthly-header {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dashboard-monthly-header .dashboard-year {
+  max-width: 9rem;
+}
+
 @container (max-width: 36rem) {
   .dashboard-chart .mud-chart-legend-right {
     flex-direction: column;
