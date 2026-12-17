@@ -2300,6 +2300,17 @@ body {
   margin: 0 auto;
 }
 
+/* Each dashboard chart on its own panel: the page background mixed with a little of the text color, so it is a bit
+   lighter in the dark theme (white text) and a bit darker in the light theme (black text). */
+.dashboard-yearly-chart,
+.dashboard-invoicing,
+.dashboard-chart {
+  box-sizing: border-box;
+  padding: 1rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--mud-palette-background, #303030) 94%, var(--mud-palette-text-primary, #ffffff));
+}
+
 /* Dashboard's year charts (above the pie): the year picker on the right of their header, the monthly line chart on
    the left and the top clients bar chart on the right; stacked when there is no room for both. */
 .dashboard-monthly {
@@ -2336,6 +2347,34 @@ body {
   font-weight: 500;
 }
 
+/* A budget number shows its client and descriptive on hover (js/chartLabels.js): the box looks like the app's tooltips
+   (fixed to the viewport, not part of the layout). */
+.dashboard-invoicing-chart .mud-charts-xaxis text {
+  cursor: help;
+}
+
+.chart-label-hint {
+  position: fixed;
+  z-index: 2000;
+  max-width: min(24rem, calc(100vw - 1rem));
+  padding: 0.375rem 0.625rem;
+  border-radius: 4px;
+  background-color: rgba(97, 97, 97, 0.92);
+  color: #ffffff;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+.chart-label-hint[hidden] {
+  display: none;
+}
+
+.chart-label-hint-title {
+  font-weight: 500;
+}
+
 .dashboard-invoicing-chart .mud-chart-legend-item .mud-typography {
   font-size: 1.125rem;
 }
@@ -2366,7 +2405,7 @@ body {
 
 .dashboard-monthly-header {
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 .dashboard-monthly-header .dashboard-year {

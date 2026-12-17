@@ -148,9 +148,10 @@ public sealed record ClientCountsResponse(string ClientId, string Name, int Jobs
 
 /// <summary>
 /// <c>GET /api/job/getForInvoicingCosts</c>: the dashboard's invoicing chart, one per job in "Para faturação" (by budget
-/// number): its value and its registered cost so far (<c>null</c>: not a number on the details page).
+/// number): its value and its registered cost so far (<c>null</c>: not a number on the details page), and its budget's
+/// descriptive (the hover text of the budget number, with the client).
 /// </summary>
-public sealed record JobCostPointResponse(string JobId, string? BudgetNumber, string? ClientName, double FinalPrice, double? Registered);
+public sealed record JobCostPointResponse(string JobId, string? BudgetNumber, string? ClientName, double FinalPrice, double? Registered, string? Descriptive = null);
 
 /// <summary><c>PATCH /api/job/dueDate/:jobId</c> body (the date input's <c>yyyy-MM-dd</c>).</summary>
 public sealed record JobDueDateRequest(string DueDate);

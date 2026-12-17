@@ -153,7 +153,7 @@ public sealed class JobController(JobsService jobs, JobCostsService costs, IHost
     [HttpGet("getForInvoicingCosts")]
     public async Task<IActionResult> ForInvoicingCosts(CancellationToken cancellationToken) =>
         Ok((await costs.ListForInvoicingAsync(cancellationToken))
-            .Select(p => new JobCostPointResponse(p.JobId, p.BudgetNumber, p.ClientName, p.FinalPrice, p.Registered)));
+            .Select(p => new JobCostPointResponse(p.JobId, p.BudgetNumber, p.ClientName, p.FinalPrice, p.Registered, p.Descriptive)));
 
     [HttpGet("getUnfinished")]
     public async Task<IActionResult> Unfinished(CancellationToken cancellationToken) =>

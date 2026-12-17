@@ -26,7 +26,7 @@ public sealed class DashboardPageTests : IAsyncDisposable
         _jobs.ClientCountsAsync(Arg.Any<int>()).Returns(call => ApiResult.Success(Clients(call.Arg<int>())));
         _jobs.ForInvoicingCostsAsync().Returns(ApiResult.Success<IReadOnlyList<JobCostPointResponse>>(
         [
-            new("j1", "26-0002", "Metalúrgica do Ave", 5000, 3200.5),
+            new("j1", "26-0002", "Metalúrgica do Ave", 5000, 3200.5, "Máquina de ensaio"),
             new("j2", "26-0009", "Cortiças Reunidas", 800, null),
             new("j3", null, null, 100, 40),
         ]));
@@ -42,6 +42,10 @@ public sealed class DashboardPageTests : IAsyncDisposable
         chart.GetAttribute("data-jobs").Should().Be("26-0002|26-0009|?");
         chart.GetAttribute("data-values").Should().Be("5000,800,100");
         chart.GetAttribute("data-costs").Should().Be("3200.5,0,40", "a cost that is not a number is drawn as 0");
+        System.Text.Json.JsonSerializer.Deserialize<string[][]>(chart.GetAttribute("data-hints")!).Should().BeEquivalentTo(
+            new[] { new[] { "Metalúrgica do Ave", "Máquina de ensaio" }, ["Cortiças Reunidas"], [] },
+            options => options.WithStrictOrdering(), "each budget number's hover text: the client, then the descriptive");
+        page.WaitForAssertion(() => _context.JSInterop.Invocations.Should().Contain(i => i.Identifier == "import" && i.Arguments.Contains("./js/chartLabels.js")));
         page.Markup.IndexOf("dashboard-yearly-charts", StringComparison.Ordinal).Should().BeLessThan(page.Markup.IndexOf("dashboard-invoicing", StringComparison.Ordinal));
         page.WaitForAssertion(() => page.Find("[data-testid=dashboard-chart]"));
         page.Markup.IndexOf("dashboard-invoicing", StringComparison.Ordinal).Should().BeLessThan(page.Markup.IndexOf("dashboard-chart\"", StringComparison.Ordinal));
@@ -60,8 +64,8 @@ public sealed class DashboardPageTests : IAsyncDisposable
 
         var page = await RenderAsync("canSeeDashboard");
         page.WaitForAssertion(() => page.Find("[data-testid=dashboard-invoicing-chart]").TextContent.Should().Contain("Sem obras para faturação."));
-        var picker = page.FindComponent<MudDatePicker>();
-        await page.InvokeAsync(() => picker.Instance.DateChanged.InvokeAsync(new DateTime(2024, 1, 1)));
+        var picker = page.FindComponent<MudSelect<int>>();
+        await page.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(2024));
 
         page.WaitForAssertion(() => page.Find("[data-testid=dashboard-monthly]").GetAttribute("data-year").Should().Be("2024"));
         await _jobs.Received(1).ForInvoicingCostsAsync();
@@ -153,17 +157,17 @@ public sealed class DashboardPageTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task The_year_picker_opens_on_the_years_only_and_a_new_year_reloads_the_line_chart()
+    public async Task The_year_dropdown_lists_the_years_newest_first_down_to_2020_and_a_new_year_reloads_the_line_chart()
     {
         var page = await RenderAsync("canSeeDashboard");
         page.WaitForAssertion(() => page.Find("[data-testid=dashboard-line-chart]"));
 
-        var picker = page.FindComponent<MudDatePicker>();
-        (picker.Instance.OpenTo, picker.Instance.FixMonth, picker.Instance.FixDay).Should().Be((OpenTo.Year, (int?)1, (int?)1));
-        page.Find("[data-testid=dashboard-monthly] input").GetAttribute("value").Should().Be("2027", "only the year is shown");
+        var picker = page.FindComponent<MudSelect<int>>();
+        page.Find("[data-testid=dashboard-monthly] input").GetAttribute("value").Should().Be("2027");
         picker.Instance.AdornmentIcon.Should().Be(Icons.Material.Filled.CalendarMonth);
+        Dashboard.Years(2027).Should().Equal(2027, 2026, 2025, 2024, 2023, 2022, 2021, 2020);
 
-        await page.InvokeAsync(() => picker.Instance.DateChanged.InvokeAsync(new DateTime(2024, 1, 1)));
+        await page.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(2024));
 
         page.WaitForAssertion(() => page.Find("[data-testid=dashboard-line-chart]").GetAttribute("data-jobs").Should().StartWith("24,25,"));
         await _jobs.Received(1).MonthlyCountsAsync(2024);

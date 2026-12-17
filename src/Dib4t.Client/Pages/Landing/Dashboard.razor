@@ -3,6 +3,8 @@
 @inject AuthSession Session
 @inject IJobApi Jobs
 @inject TimeProvider Time
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>Dib4t</PageTitle>
 
@@ -13,10 +15,10 @@
    its legend goes below it when narrow (§8.4; legacy: a fixed 600px). Nothing is shown until the counters are loaded,
    as legacy.
    Above it (not in legacy), side by side (stacked when narrow), both for a year (the current local year at first,
-   another one chosen with the year-only picker, calendar icon): on the left the monthly line chart, jobs created
+   another one chosen in the year dropdown on the left, newest first down to 2020): on the left the monthly line chart, jobs created
    (green) and new budgets (blue) per month; on the right the top 12 clients by new budgets or by jobs created (a
    toggle), with a jobs bar and a budgets bar for each. Under them, above the pie: every job in "Para faturação", its
-   value (green bar) and its registered cost so far (red bar, the job details page's wrench box), by budget number. *@
+   value (green bar) and its registered cost so far (blue bar, the job details page's wrench box), by budget number. *@
 @if (Session.User?.HasRole(RoleNames.CanSeeDashboard) != true)
 {
     <p class="settings-denied">@AuthTexts.NoPermission</p>
@@ -25,13 +27,15 @@ else
 {
     <section class="dashboard-monthly" data-testid="dashboard-monthly" data-year="@_year">
         <div class="dashboard-monthly-header">
-            @* A year-only picker: it opens on the years, and with the month and day fixed a click on a year chooses it.
-               It drives both charts below. *@
-            <MudDatePicker Label="Ano" Date="@(new DateTime(_year, 1, 1))" DateChanged="OnYearChangedAsync"
-                           OpenTo="OpenTo.Year" FixMonth="1" FixDay="1" DateFormat="yyyy" TitleDateFormat="yyyy"
-                           MinDate="@(new DateTime(FirstYear, 1, 1))" MaxDate="@(new DateTime(_currentYear, 12, 31))"
-                           Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.CalendarMonth" AdornmentAriaLabel="Escolher o ano"
-                           Variant="Variant.Outlined" Margin="Margin.Dense" Class="dashboard-year" />
+            @* The year dropdown, on the left: the current year first, down to FirstYear. It drives both charts below. *@
+            <MudSelect T="int" Label="Ano" Value="@_year" ValueChanged="OnYearChangedAsync"
+                       AdornmentIcon="@Icons.Material.Filled.CalendarMonth" AdornmentAriaLabel="Escolher o ano"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="dashboard-year" data-testid="dashboard-year">
+                @foreach (var year in Years(_currentYear))
+                {
+                    <MudSelectItem T="int" Value="@year">@year</MudSelectItem>
+                }
+            </MudSelect>
         </div>
         <div class="dashboard-yearly-charts">
             <div class="dashboard-yearly-chart">
@@ -47,12 +51,12 @@ else
             </div>
             <div class="dashboard-yearly-chart">
                 <div class="dashboard-clients-header">
-                    <h2 class="dashboard-chart-title">Top @TopClients clientes</h2>
+                    <h2 class="dashboard-chart-title">Top clientes</h2>
                     @* Which count ranks the clients; both bars are always shown. *@
                     <MudToggleGroup T="ClientRanking" Value="@_ranking" ValueChanged="OnRankingChanged" Size="Size.Small" Outlined="true"
                                     Color="Color.Primary" CheckMark="false" data-testid="dashboard-clients-ranking">
-                        <MudToggleItem Value="ClientRanking.Budgets" Text="Mais orçamentos" />
-                        <MudToggleItem Value="ClientRanking.Jobs" Text="Mais obras" />
+                        <MudToggleItem Value="ClientRanking.Budgets" Text="Orçamentos" />
+                        <MudToggleItem Value="ClientRanking.Jobs" Text="Obras" />
                     </MudToggleGroup>
                 </div>
                 @if (_clients is not null)
@@ -79,7 +83,9 @@ else
         <h2 class="dashboard-chart-title">Obras para faturação: valor e custo registado</h2>
         @if (_invoicing is { } invoicing)
         {
-            <div class="dashboard-invoicing-chart" data-testid="dashboard-invoicing-chart"
+            @* Hovering a budget number shows its client and descriptive (js/chartLabels.js reads data-hints). *@
+            <div class="dashboard-invoicing-chart" data-testid="dashboard-invoicing-chart" @ref="_invoicingChart"
+                 data-hints="@_invoicingHints"
                  data-jobs="@string.Join('|', _invoicingLabels)" data-values="@string.Join(',', invoicing.Select(j => Number(j.FinalPrice)))"
                  data-costs="@string.Join(',', invoicing.Select(j => Number(j.Registered ?? 0)))">
                 @if (invoicing.Count == 0)
@@ -124,8 +130,12 @@ else
     /// <summary>The line chart's colors: jobs green, budgets blue.</summary>
     public static readonly string[] LinePalette = ["#008000", "#1e88e5"];
 
-    /// <summary>The first year the picker offers.</summary>
-    public const int FirstYear = 2000;
+    /// <summary>The last (oldest) year the dropdown offers.</summary>
+    public const int FirstYear = 2020;
+
+    /// <summary>The dropdown's years, newest first: <paramref name="currentYear"/> down to <see cref="FirstYear"/>.</summary>
+    public static IEnumerable<int> Years(int currentYear) =>
+        Enumerable.Range(FirstYear, Math.Max(currentYear - FirstYear + 1, 1)).Reverse();
 
     private readonly PieChartOptions _options = new() { ChartPalette = Palette, ShowLegend = true, ShowToolTips = true };
 
@@ -187,8 +197,8 @@ else
     /// <summary>The invoicing chart's series, in this order.</summary>
     public static readonly string[] InvoicingSeriesNames = ["Valor da obra", "Custo registado"];
 
-    /// <summary>The invoicing chart's colors: value green, registered cost red.</summary>
-    public static readonly string[] InvoicingPalette = ["#008000", "#e53935"];
+    /// <summary>The invoicing chart's colors: value green, registered cost blue (the same as the other charts' blue).</summary>
+    public static readonly string[] InvoicingPalette = [LinePalette[0], LinePalette[1]];
 
     /// <summary>The invoicing chart's height: taller than the others, to read it better (its width is the page's).</summary>
     public const string InvoicingChartHeight = "600px";
@@ -204,6 +214,49 @@ else
     private string[] _invoicingLabels = [];
 
     private List<ChartSeries<double>> _invoicingSeries = [];
+
+    private string _invoicingHints = "[]";
+
+    private ElementReference _invoicingChart;
+
+    private IJSObjectReference? _labelsModule;
+
+    /// <summary>A budget number's hover text: the client's name, then the budget's descriptive (those it has).</summary>
+    public static IReadOnlyList<string> Hint(JobCostPointResponse job) =>
+        [.. new[] { job.ClientName, job.Descriptive }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!)];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_labelsModule is not null || _invoicing is not { Count: > 0 })
+        {
+            return;
+        }
+
+        try
+        {
+            _labelsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/chartLabels.js");
+            await _labelsModule.InvokeVoidAsync("attach", _invoicingChart);
+        }
+        catch (JSException)
+        {
+            // no hover text, the chart still works
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_labelsModule is not null)
+        {
+            try
+            {
+                await _labelsModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // the page is gone
+            }
+        }
+    }
 
     private int _currentYear;
 
@@ -244,6 +297,7 @@ else
 
         _invoicing = jobs;
         _invoicingLabels = [.. jobs.Select(j => j.BudgetNumber ?? "?")];
+        _invoicingHints = System.Text.Json.JsonSerializer.Serialize(jobs.Select(Hint));
         _invoicingSeries =
         [
             new() { Name = InvoicingSeriesNames[0], Data = jobs.Select(j => j.FinalPrice).ToArray() },
@@ -253,9 +307,9 @@ else
 
     private static string Number(double value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private async Task OnYearChangedAsync(DateTime? date)
+    private async Task OnYearChangedAsync(int year)
     {
-        if (date is not { Year: var year } || year == _year)
+        if (year == _year)
         {
             return;
         }

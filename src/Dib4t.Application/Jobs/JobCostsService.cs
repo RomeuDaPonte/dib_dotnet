@@ -13,7 +13,8 @@ namespace Dib4t.Application.Jobs;
 /// <param name="ClientName">Its budget's client's name; <c>null</c> when gone.</param>
 /// <param name="FinalPrice">The value given when the job was created (<c>finalPrice</c>).</param>
 /// <param name="Registered">The job details page's registered cost (the wrench box); <c>null</c> when it is not a number there (NaN).</param>
-public sealed record JobCostPoint(string JobId, string? BudgetNumber, string? ClientName, double FinalPrice, double? Registered);
+/// <param name="Descriptive">Its budget's descriptive (short title); <c>null</c> when gone or missing.</param>
+public sealed record JobCostPoint(string JobId, string? BudgetNumber, string? ClientName, double FinalPrice, double? Registered, string? Descriptive = null);
 
 /// <summary>
 /// The dashboard's invoicing chart (not in legacy): every job in "Para faturação" with its value and the registered
@@ -35,7 +36,7 @@ public sealed class JobCostsService(IJobRepository jobs, IBudgetTaskRepository t
             var costTasks = budgetTasks.Select(t => new CostTask(t.TaskType, t.Quantity ?? double.NaN, t.UnitPrice ?? double.NaN)).ToList();
             var registered = JobCostCalculations.Registered(costTasks, Values(job), hourly);
             points.Add(new JobCostPoint(job.Id, populated.Budget?.Budget.BudgetNumber, populated.Budget?.Client?.Name?.Trim(), job.FinalPrice,
-                double.IsFinite(registered) ? registered : null));
+                double.IsFinite(registered) ? registered : null, populated.Budget?.Budget.Descriptive?.Trim()));
         }
 
         return [.. points.OrderBy(p => p.BudgetNumber ?? string.Empty, StringComparer.Ordinal).ThenBy(p => p.JobId, StringComparer.Ordinal)];
