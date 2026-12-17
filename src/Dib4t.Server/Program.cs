@@ -43,6 +43,9 @@ builder.Services.AddRazorComponents()
 var app = builder.Build();
 app.LogLifetime();
 
+// Build id on every response, no-cache on the host page: open pages pick up a deploy without a hard refresh.
+app.UseDib4tBuildHeaders();
+
 // Request id + one log entry per API request first, so they cover the error responses below (PLAN.md §3.3).
 app.UseDib4tRequestLogging();
 app.UseExceptionHandler(new ExceptionHandlerOptions { ExceptionHandler = LegacyExceptionHandler.WriteFallbackAsync });

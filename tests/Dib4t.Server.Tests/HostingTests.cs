@@ -1,4 +1,5 @@
 using System.Net;
+using Dib4t.Server.Http;
 using Dib4t.Tests.Common.Logging;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -36,6 +37,40 @@ public sealed class HostingTests(HostingTests.App factory) : IClassFixture<Hosti
         shim.Should().BeGreaterThan(-1);
         shim.Should().BeLessThan(html.IndexOf("_framework/blazor.web", StringComparison.Ordinal));
         html.Should().Contain("!window.isSecureContext");
+    }
+
+    /// <summary>
+    /// A deploy reaches open pages without a hard refresh: the host page is revalidated on every load and says which
+    /// build it belongs to; every answer says which build the server runs (the client compares them).
+    /// </summary>
+    [Fact]
+    public async Task Host_page_is_not_cached_and_names_its_build()
+    {
+        var response = await _client.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        response.Headers.CacheControl!.NoCache.Should().BeTrue();
+        response.Headers.GetValues("x-dib4t-build").Should().Equal(AppBuild.Id);
+        html.Should().Contain($"<meta name=\"dib4t-build\" content=\"{AppBuild.Id}\" />");
+    }
+
+    [Theory]
+    [InlineData("/api/does-not-exist")]
+    [InlineData("/api/budget")]
+    [InlineData("/health")]
+    public async Task Every_answer_carries_the_build_id(string path)
+    {
+        var response = await _client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+
+        response.Headers.GetValues("x-dib4t-build").Should().Equal(AppBuild.Id);
+    }
+
+    [Fact]
+    public void Build_id_depends_on_the_assemblies_only()
+    {
+        AppBuild.Id.Should().MatchRegex("^[0-9a-f]{16}$");
+        AppBuild.Compute(typeof(AppBuild).Assembly).Should().Be(AppBuild.Compute(typeof(AppBuild).Assembly));
+        AppBuild.Compute(typeof(AppBuild).Assembly).Should().NotBe(AppBuild.Compute(typeof(HostingTests).Assembly));
     }
 
     [Fact]

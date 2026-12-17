@@ -1,0 +1,62 @@
+@implements IDisposable
+@inject AppUpdate Update
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+@* A new version was deployed while this page was open (AppUpdate). The next navigation inside the app loads the page
+   again from the server (the new version), and a notice offers to do it now. Nothing reloads on its own while the user
+   stays on a page, so unsaved input is never lost. *@
+
+@code {
+    public const string Message = "Está disponível uma nova versão da aplicação.";
+    public const string Action = "Atualizar";
+
+    private IDisposable? _navigationHandler;
+
+    protected override void OnInitialized()
+    {
+        Update.Available += OnAvailable;
+        _navigationHandler = Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        if (Update.IsAvailable)
+        {
+            Show();
+        }
+    }
+
+    public void Dispose()
+    {
+        Update.Available -= OnAvailable;
+        _navigationHandler?.Dispose();
+    }
+
+    /// <summary>Set once the full page load has been asked for: that navigation passes this handler too.</summary>
+    private bool _reloading;
+
+    private ValueTask OnLocationChanging(LocationChangingContext context)
+    {
+        if (Update.IsAvailable && !_reloading)
+        {
+            _reloading = true;
+            context.PreventNavigation();
+            Navigation.NavigateTo(context.TargetLocation, forceLoad: true);
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    private void OnAvailable() => _ = InvokeAsync(Show);
+
+    private void Show() => Snackbar.Add(Message, Severity.Info, options =>
+    {
+        options.RequireInteraction = true;
+        options.ShowCloseIcon = true;
+        options.Action = Action;
+        options.ActionColor = Color.Primary;
+        options.OnClick = _ =>
+        {
+            _reloading = true;
+            Navigation.Refresh(forceReload: true);
+            return Task.CompletedTask;
+        };
+    }, key: nameof(AppUpdateNotice));
+}

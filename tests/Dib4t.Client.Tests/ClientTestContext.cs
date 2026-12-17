@@ -37,6 +37,7 @@ public class ClientTestContext : BunitContext
         Services.AddCascadingAuthenticationState();
         Services.AddSingleton(Account);
         Services.AddScoped<TokenStore>();
+        Services.AddScoped<AppUpdate>();
         Services.AddScoped<AuthSession>();
         Services.AddScoped<AuthenticationStateProvider>(provider => provider.GetRequiredService<AuthSession>());
         Services.AddScoped<ThemeState>();

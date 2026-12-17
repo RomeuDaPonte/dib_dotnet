@@ -120,6 +120,53 @@ public sealed class ShellTests(E2EHarness harness) : E2ETest(harness)
         (await login.Notification.AllInnerTextsAsync()).Should().Equal(UnexpectedError);
     }
 
+    /// <summary>
+    /// A deploy while a page is open reaches the user without a hard refresh: the page notices that the server runs
+    /// another build, offers the update, and the next in-app navigation loads the page from the server again.
+    /// </summary>
+    [Fact]
+    public async Task A_deploy_while_the_page_is_open_is_picked_up_without_a_hard_refresh()
+    {
+        var session = await OpenAsync();
+        await SignInAsync(session.Page);
+        var runningBuild = await MetaBuildAsync(session.Page);
+
+        // The page comes from an older build (its meta says so); the server's answers come from the running build.
+        await session.Page.RouteAsync("**/landing/**", async route =>
+        {
+            if (route.Request.ResourceType != "document")
+            {
+                await route.ContinueAsync();
+                return;
+            }
+
+            var response = await route.FetchAsync();
+            var html = (await response.TextAsync()).Replace($"content=\"{runningBuild}\"", "content=\"0000000000000000\"", StringComparison.Ordinal);
+            await route.FulfillAsync(new() { Response = response, Body = html });
+        });
+        await session.Page.ReloadAsync();
+        await session.Page.UnrouteAllAsync();
+        (await MetaBuildAsync(session.Page)).Should().Be("0000000000000000");
+        await session.Page.EvaluateAsync("() => window.loadedBeforeUpdate = true");
+
+        var shell = new NewShell(session.Page);
+        await shell.Notification.Filter(new() { HasText = "Está disponível uma nova versão da aplicação." }).WaitForAsync();
+        (await session.Page.GetByRole(AriaRole.Button, new() { Name = "Atualizar" }).IsVisibleAsync()).Should().BeTrue();
+
+        var target = await shell.Menu.Last.GetAttributeAsync("href");
+        await shell.Menu.Last.ClickAsync();
+
+        await session.Page.WaitForURLAsync("**/" + target);
+        await session.Page.WaitForFunctionAsync("() => window.loadedBeforeUpdate === undefined");
+        (await MetaBuildAsync(session.Page)).Should().Be(runningBuild, "the page was loaded again, from the running build");
+        await shell.UserName.WaitForAsync();
+        (await shell.Notification.Filter(new() { HasText = "nova versão" }).CountAsync()).Should().Be(0);
+        session.Errors.Should().BeEmpty();
+    }
+
+    private static Task<string> MetaBuildAsync(IPage page) =>
+        page.EvaluateAsync<string>("() => document.querySelector('meta[name=\"dib4t-build\"]').content");
+
     private static async Task<NewShell> SignInAsync(IPage page)
     {
         var login = new NewLoginPage(page);

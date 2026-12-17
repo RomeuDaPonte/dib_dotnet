@@ -18,12 +18,17 @@ builder.Services.AddMudServices(options =>
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<TokenStore>();
-// Handlers: the token header (and "Invalid token." → logged out), then the global error notification (§8.2).
+builder.Services.AddScoped<AppUpdate>();
+// Handlers: the token header (and "Invalid token." → logged out), then the global error notification (§8.2), then
+// the server's build id (a deploy while the page is open → AppUpdate).
 builder.Services.AddScoped(provider => new HttpClient(new AuthHeaderHandler(provider.GetRequiredService<TokenStore>())
 {
     InnerHandler = new ErrorNotificationHandler(provider.GetRequiredService<ISnackbar>())
     {
-        InnerHandler = new HttpClientHandler(),
+        InnerHandler = new BuildCheckHandler(provider.GetRequiredService<AppUpdate>())
+        {
+            InnerHandler = new HttpClientHandler(),
+        },
     },
 })
 {

@@ -5,6 +5,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @* The build this page belongs to; the client compares it with the server's on every API answer (AppBuild). *@
+    <meta name="@AppBuildTexts.MetaName" content="@AppBuild.Id" />
     @* ADR-0001: users open http://<NAS IP>:<port>, plain HTTP. Browsers hide crypto.subtle outside a secure context
        (https:// or localhost), and the .NET WebAssembly runtime (dotnet.js) refuses to start without it ("This engine
        doesn't support crypto.subtle"), although it uses it for nothing else than the opt-in interpreter PGO cache
