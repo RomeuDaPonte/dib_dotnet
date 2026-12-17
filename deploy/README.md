@@ -288,22 +288,22 @@ Resumo feito por Romeu:
 Alterar a versão, tag </Version>. No ficheiro Directory.Build.props, que está no root
 
 Criar o tar file com versão:
-docker build -t dib4t-dotnet:1.0.2 .
+docker build -t dib4t-dotnet:1.1.0 .
 
 Salvar o tar file
-docker image save -o dib4t-dotnet-1.0.2.tar dib4t-dotnet:1.0.2
+docker image save -o dib4t-dotnet-1.1.0.tar dib4t-dotnet:1.1.0
 
 Copiar o tar file para o NAS: exemplo de como copiar para o NAS:
-scp dib4t-dotnet-1.0.2.tar webapp@192.168.2.10:/share/DIB4TwebApp
+scp dib4t-dotnet-1.1.0.tar webapp@192.168.2.10:/share/DIB4TwebApp
 
 Entrar no Nas por SSH e copiar para o container station
-/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker load -i /share/DIB4TwebApp/dib4t-dotnet-1.0.2.tar
+/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker load -i /share/DIB4TwebApp/dib4t-dotnet-1.1.0.tar
 
 Atualizar a versão no ficheiro .env
-sed -i 's/^DIB4T_VERSION=.*/DIB4T_VERSION=1.0.2/' .env
+sed -i 's/^DIB4T_VERSION=.*/DIB4T_VERSION=1.1.0/' .env
 
 Verificar se a nova versão foi atualizada
-grep DIB4T_VERSION .env        # should show DIB4T_VERSION=1.0.2
+grep DIB4T_VERSION .env        # should show DIB4T_VERSION=1.1.0
 
 Atualiza o container, o que faz com que a app atualize também
 docker compose up -d           # recreates dib4t-app with the new image

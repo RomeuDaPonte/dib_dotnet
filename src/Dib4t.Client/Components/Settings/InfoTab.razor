@@ -38,6 +38,15 @@
     /// <summary>The notes of every version, newest first; the first is <see cref="Version"/>.</summary>
     public static IReadOnlyList<Release> Releases { get; } =
     [
+        new("1.1.0", "17/12/2026",
+        [
+            "Dashboard: novo gráfico por mês, com as obras criadas e os novos orçamentos de cada mês do ano escolhido.",
+            "Dashboard: novo gráfico dos 12 principais clientes do ano, ordenados por orçamentos ou por obras.",
+            "Dashboard: novo gráfico das obras para faturação, com o valor de cada obra e o custo registado até ao momento.",
+            "Dashboard: o ano escolhe-se numa lista (do mais recente para o mais antigo), e os gráficos têm novas cores e etiquetas, adaptadas ao tema claro ou escuro.",
+            "Detalhes do orçamento: o botão de bloquear aparece a verde e o de desbloquear a vermelho.",
+            "Quando é instalada uma nova versão, as páginas abertas mostram o aviso \"Está disponível uma nova versão da aplicação.\" com o botão \"Atualizar\"; a página é recarregada ao clicar ou na navegação seguinte.",
+        ]),
         new("1.0.2", "14/12/2026",
         [
             "Orçamentos: a pesquisa é feita no servidor enquanto escreve, com indicação de carregamento, e a barra de ferramentas adapta-se a ecrãs pequenos.",

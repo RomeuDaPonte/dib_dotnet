@@ -48,7 +48,7 @@ public sealed class TypeDependencyTests
         // ADR-0003: set once in Directory.Build.props, shown in Settings → Info, without a "+commit" suffix.
         Solution.Assemblies.Values
             .Select(assembly => assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion)
-            .Should().AllBe("1.0.2");
+            .Should().AllBe("1.1.0");
 
     private static void ShouldPass(ConditionList rule)
     {
