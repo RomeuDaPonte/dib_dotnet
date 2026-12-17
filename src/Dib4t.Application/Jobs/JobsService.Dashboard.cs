@@ -36,18 +36,55 @@ public sealed partial class JobsService
     /// </summary>
     public async Task<Result<MonthlyCounts>> CountMonthlyAsync(int year, CancellationToken cancellationToken)
     {
-        if (year is < FirstChartYear or > LastChartYear)
+        if (ChartYearError(year) is { } error)
         {
-            return new Error(ErrorKind.Validation, $"O ano deve estar entre {FirstChartYear} e {LastChartYear}.");
+            return error;
         }
 
-        var zone = options.Value.FindTimeZone() ?? TimeZoneInfo.Utc;
-        var boundaries = Enumerable.Range(0, 13)
-            .Select(i => TimeZoneInfo.ConvertTimeToUtc(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Unspecified).AddMonths(i), zone))
-            .ToArray();
+        var boundaries = MonthStarts(year);
         var createdJobs = await jobs.CountStartedByIntervalAsync(boundaries, cancellationToken);
         var newBudgets = await budgets.CountNewByIntervalAsync(boundaries, cancellationToken);
         return new MonthlyCounts(createdJobs, newBudgets);
+    }
+
+    /// <summary>
+    /// The dashboard's clients chart: every client with a job created (by its budget's client) or a new budget
+    /// (revision 0) in <paramref name="year"/> (the company's zone), with both counts, by name. A client no longer in
+    /// <c>entities</c> is named by <see cref="UnknownClient"/>. A year outside <see cref="FirstChartYear"/>–<see cref="LastChartYear"/> is a 400.
+    /// </summary>
+    public async Task<Result<IReadOnlyList<ClientCounts>>> CountByClientAsync(int year, CancellationToken cancellationToken)
+    {
+        if (ChartYearError(year) is { } error)
+        {
+            return error;
+        }
+
+        var months = MonthStarts(year);
+        var createdJobs = await jobs.CountStartedByClientAsync(months[0], months[^1], cancellationToken);
+        var newBudgets = await budgets.CountNewByClientAsync(months[0], months[^1], cancellationToken);
+        var names = (await entities.ListByNameAsync(cancellationToken)).ToDictionary(e => e.Id, e => e.Name, StringComparer.Ordinal);
+        IReadOnlyList<ClientCounts> counts =
+        [
+            .. createdJobs.Keys.Union(newBudgets.Keys, StringComparer.Ordinal)
+                .Select(id => new ClientCounts(id, names.GetValueOrDefault(id)?.Trim() is { Length: > 0 } name ? name : UnknownClient,
+                    createdJobs.GetValueOrDefault(id), newBudgets.GetValueOrDefault(id)))
+                .OrderBy(c => c.Name, StringComparer.CurrentCulture).ThenBy(c => c.ClientId, StringComparer.Ordinal),
+        ];
+        return Result<IReadOnlyList<ClientCounts>>.Success(counts);
+    }
+
+    /// <summary>The name of a client that is no longer in <c>entities</c> (or has no name).</summary>
+    public const string UnknownClient = "Cliente desconhecido";
+
+    private static Error? ChartYearError(int year) =>
+        year is < FirstChartYear or > LastChartYear ? new Error(ErrorKind.Validation, $"O ano deve estar entre {FirstChartYear} e {LastChartYear}.") : null;
+
+    /// <summary>1 January … 1 January of the next year 00:00 in the company's zone, as UTC: 13 month starts.</summary>
+    private DateTime[] MonthStarts(int year)
+    {
+        var zone = options.Value.FindTimeZone() ?? TimeZoneInfo.Utc;
+        return [.. Enumerable.Range(0, 13)
+            .Select(i => TimeZoneInfo.ConvertTimeToUtc(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Unspecified).AddMonths(i), zone))];
     }
 
     [LoggerMessage(EventId = 173, Level = LogLevel.Warning, Message = "Dashboard counters of the year {Year} not counted (legacy 500): {Reason}")]

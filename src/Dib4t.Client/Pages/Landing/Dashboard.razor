@@ -12,8 +12,10 @@
    user, as legacy). The year is the browser's (legacy new Date().getFullYear()); the pie scales to the page width,
    its legend goes below it when narrow (§8.4; legacy: a fixed 600px). Nothing is shown until the counters are loaded,
    as legacy.
-   Above it (not in legacy): the monthly line chart, jobs created (green) and new budgets (blue) per month of a year,
-   the current local year at first, another one chosen with the year-only picker (calendar icon). *@
+   Above it (not in legacy), side by side (stacked when narrow), both for a year (the current local year at first,
+   another one chosen with the year-only picker, calendar icon): on the left the monthly line chart, jobs created
+   (green) and new budgets (blue) per month; on the right the top 12 clients by new budgets or by jobs created (a
+   toggle), with a jobs bar and a budgets bar for each. *@
 @if (Session.User?.HasRole(RoleNames.CanSeeDashboard) != true)
 {
     <p class="settings-denied">@AuthTexts.NoPermission</p>
@@ -22,21 +24,54 @@ else
 {
     <section class="dashboard-monthly" data-testid="dashboard-monthly" data-year="@_year">
         <div class="dashboard-monthly-header">
-            @* A year-only picker: it opens on the years, and with the month and day fixed a click on a year chooses it. *@
+            @* A year-only picker: it opens on the years, and with the month and day fixed a click on a year chooses it.
+               It drives both charts below. *@
             <MudDatePicker Label="Ano" Date="@(new DateTime(_year, 1, 1))" DateChanged="OnYearChangedAsync"
                            OpenTo="OpenTo.Year" FixMonth="1" FixDay="1" DateFormat="yyyy" TitleDateFormat="yyyy"
                            MinDate="@(new DateTime(FirstYear, 1, 1))" MaxDate="@(new DateTime(_currentYear, 12, 31))"
                            Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.CalendarMonth" AdornmentAriaLabel="Escolher o ano"
-                           Variant="Variant.Outlined" Margin="Margin.Dense" Class="dashboard-year" data-testid="dashboard-year" />
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Class="dashboard-year" />
         </div>
-        @if (_monthly is { } monthly)
-        {
-            <div class="dashboard-line-chart" data-testid="dashboard-line-chart"
-                 data-jobs="@string.Join(',', monthly.Jobs)" data-budgets="@string.Join(',', monthly.Budgets)">
-                <MudChart T="double" ChartType="ChartType.Line" ChartSeries="@_lineSeries" ChartLabels="@Months" ChartOptions="@_lineOptions"
-                          LegendPosition="Position.Bottom" Width="100%" Height="350px" />
+        <div class="dashboard-yearly-charts">
+            <div class="dashboard-yearly-chart">
+                <h2 class="dashboard-chart-title">Por mês</h2>
+                @if (_monthly is { } monthly)
+                {
+                    <div class="dashboard-line-chart" data-testid="dashboard-line-chart"
+                         data-jobs="@string.Join(',', monthly.Jobs)" data-budgets="@string.Join(',', monthly.Budgets)">
+                        <MudChart T="double" ChartType="ChartType.Line" ChartSeries="@_lineSeries" ChartLabels="@Months" ChartOptions="@_lineOptions"
+                                  LegendPosition="Position.Bottom" Width="100%" Height="350px" />
+                    </div>
+                }
             </div>
-        }
+            <div class="dashboard-yearly-chart">
+                <div class="dashboard-clients-header">
+                    <h2 class="dashboard-chart-title">Top @TopClients clientes</h2>
+                    @* Which count ranks the clients; both bars are always shown. *@
+                    <MudToggleGroup T="ClientRanking" Value="@_ranking" ValueChanged="OnRankingChanged" Size="Size.Small" Outlined="true"
+                                    Color="Color.Primary" CheckMark="false" data-testid="dashboard-clients-ranking">
+                        <MudToggleItem Value="ClientRanking.Budgets" Text="Mais orçamentos" />
+                        <MudToggleItem Value="ClientRanking.Jobs" Text="Mais obras" />
+                    </MudToggleGroup>
+                </div>
+                @if (_clients is not null)
+                {
+                    <div class="dashboard-bar-chart" data-testid="dashboard-bar-chart" data-ranking="@_ranking"
+                         data-clients="@string.Join('|', _topClients.Select(c => c.Name))"
+                         data-jobs="@string.Join(',', _topClients.Select(c => c.Jobs))" data-budgets="@string.Join(',', _topClients.Select(c => c.Budgets))">
+                        @if (_topClients.Count == 0)
+                        {
+                            <p class="dashboard-empty">Sem clientes neste ano.</p>
+                        }
+                        else
+                        {
+                            <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_barSeries" ChartLabels="@_barLabels" ChartOptions="@_barOptions"
+                                      LegendPosition="Position.Bottom" Width="100%" Height="350px" />
+                        }
+                    </div>
+                }
+            </div>
+        </div>
     </section>
 
     @if (_counters is { } counters)
@@ -87,6 +122,47 @@ else
 
     private List<ChartSeries<double>> _lineSeries = [];
 
+    /// <summary>How many clients the bar chart shows.</summary>
+    public const int TopClients = 12;
+
+    /// <summary>The longest client name on the bar chart's axis (longer ones end in "…").</summary>
+    public const int ClientLabelLength = 16;
+
+    /// <summary>Which count ranks the clients of the bar chart.</summary>
+    public enum ClientRanking
+    {
+        Budgets,
+        Jobs,
+    }
+
+    private readonly BarChartOptions _barOptions = new()
+    {
+        ChartPalette = LinePalette, ShowLegend = true, ShowToolTips = true, YAxisFormat = "0", YAxisLines = true, XAxisLines = false,
+        XAxisLabelRotation = 45,
+    };
+
+    private IReadOnlyList<ClientCountsResponse>? _clients;
+
+    private IReadOnlyList<ClientCountsResponse> _topClients = [];
+
+    private List<ChartSeries<double>> _barSeries = [];
+
+    private string[] _barLabels = [];
+
+    private ClientRanking _ranking = ClientRanking.Budgets;
+
+    /// <summary>
+    /// The <see cref="TopClients"/> clients with the highest count of <paramref name="ranking"/> (more than 0), ties by
+    /// the other count, then by name.
+    /// </summary>
+    public static IReadOnlyList<ClientCountsResponse> Top(IEnumerable<ClientCountsResponse> clients, ClientRanking ranking)
+    {
+        Func<ClientCountsResponse, int> first = ranking == ClientRanking.Jobs ? c => c.Jobs : c => c.Budgets;
+        Func<ClientCountsResponse, int> second = ranking == ClientRanking.Jobs ? c => c.Budgets : c => c.Jobs;
+        return [.. clients.Where(c => first(c) > 0).OrderByDescending(first).ThenByDescending(second)
+            .ThenBy(c => c.Name, StringComparer.CurrentCulture).Take(TopClients)];
+    }
+
     private int _currentYear;
 
     private int _year;
@@ -99,7 +175,7 @@ else
         }
 
         _currentYear = _year = Time.GetLocalNow().Year;
-        var monthly = LoadMonthlyAsync(_year);
+        var yearly = LoadYearAsync(_year);
         var answer = await Jobs.ValidTryOnFirstTestCountersAsync(_currentYear);
         if (answer is { IsSuccess: true, Value: { } counters })
         {
@@ -107,7 +183,7 @@ else
             _series = [new() { Name = "Valida no primeiro teste", Data = new double[] { counters.ThreeCounter, counters.TwoCounter, counters.OneCounter } }];
         }
 
-        await monthly;
+        await yearly;
     }
 
     private async Task OnYearChangedAsync(DateTime? date)
@@ -118,7 +194,41 @@ else
         }
 
         _year = year;
-        await LoadMonthlyAsync(year);
+        await LoadYearAsync(year);
+    }
+
+    private void OnRankingChanged(ClientRanking ranking)
+    {
+        _ranking = ranking;
+        ShowClients();
+    }
+
+    /// <summary>Both charts of the chosen year, at the same time.</summary>
+    private Task LoadYearAsync(int year) => Task.WhenAll(LoadMonthlyAsync(year), LoadClientsAsync(year));
+
+    /// <summary>The clients chart of <paramref name="year"/>; an answer for a year no longer chosen is dropped, a failure shows no chart.</summary>
+    private async Task LoadClientsAsync(int year)
+    {
+        var answer = await Jobs.ClientCountsAsync(year);
+        if (year != _year)
+        {
+            return;
+        }
+
+        _clients = answer is { IsSuccess: true, Value: { } clients } ? clients : null;
+        ShowClients();
+    }
+
+    /// <summary>The top clients of the loaded year by the chosen count: jobs (green) and budgets (blue) bars for each.</summary>
+    private void ShowClients()
+    {
+        _topClients = _clients is null ? [] : Top(_clients, _ranking);
+        _barLabels = [.. _topClients.Select(c => c.Name.Length > ClientLabelLength ? c.Name[..(ClientLabelLength - 1)].TrimEnd() + "…" : c.Name)];
+        _barSeries =
+        [
+            new() { Name = LineSeriesNames[0], Data = _topClients.Select(c => (double)c.Jobs).ToArray() },
+            new() { Name = LineSeriesNames[1], Data = _topClients.Select(c => (double)c.Budgets).ToArray() },
+        ];
     }
 
     /// <summary>The line chart of <paramref name="year"/>; an answer for a year no longer chosen is dropped, a failure shows no chart.</summary>

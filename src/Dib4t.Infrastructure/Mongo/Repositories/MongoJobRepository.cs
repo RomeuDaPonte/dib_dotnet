@@ -175,6 +175,23 @@ internal sealed class MongoJobRepository(IMongoDatabase database) : IJobReposito
     public Task<IReadOnlyList<int>> CountStartedByIntervalAsync(IReadOnlyList<DateTime> boundaries, CancellationToken cancellationToken) =>
         IntervalCounts.CountAsync(_raw, new BsonDocument(), "startDate", boundaries, cancellationToken);
 
+    public Task<IReadOnlyDictionary<string, int>> CountStartedByClientAsync(DateTime fromTime, DateTime toTime, CancellationToken cancellationToken) =>
+        // The year's jobs, each with its budget's client only ($lookup on budgets' _id), counted by that client.
+        IntervalCounts.CountByIdAsync(_raw,
+        [
+            new BsonDocument("$match", new BsonDocument("startDate", IntervalCounts.Range(fromTime, toTime))),
+            new BsonDocument("$lookup", new BsonDocument
+            {
+                { "from", MongoCollectionNames.Budgets },
+                { "localField", "budget" },
+                { "foreignField", "_id" },
+                { "pipeline", new BsonArray { new BsonDocument("$project", new BsonDocument("client", 1)) } },
+                { "as", BudgetField },
+            }),
+            new BsonDocument("$unwind", "$" + BudgetField),
+            IntervalCounts.GroupCount("$" + BudgetField + ".client"),
+        ], cancellationToken);
+
     public async Task<PopulatedJob?> FindByBudgetNumberAsync(string budgetNumber, CancellationToken cancellationToken)
     {
         // Legacy: Job.find().populate("budget") (every job and its budget) and the first job (natural order) whose budget

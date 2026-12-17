@@ -59,6 +59,56 @@ public sealed class MonthlyCountsRepositoryTests(MongoFixture mongo) : IClassFix
         counts.Should().Equal(1, 2, 0);
     }
 
+    [Fact]
+    public async Task Jobs_are_counted_by_the_client_of_their_budget_in_the_range()
+    {
+        var database = Database();
+        ObjectId metal = ObjectId.GenerateNewId(), cortica = ObjectId.GenerateNewId();
+        ObjectId metalBudget = ObjectId.GenerateNewId(), metalRevision = ObjectId.GenerateNewId(), corticaBudget = ObjectId.GenerateNewId(), noClient = ObjectId.GenerateNewId();
+        await database.GetCollection<BsonDocument>(MongoCollectionNames.Budgets).InsertManyAsync(
+        [
+            new BsonDocument { { "_id", metalBudget }, { "client", metal } },
+            new BsonDocument { { "_id", metalRevision }, { "client", metal } },
+            new BsonDocument { { "_id", corticaBudget }, { "client", cortica } },
+            new BsonDocument { { "_id", noClient } },
+        ], cancellationToken: Cancellation);
+        var inYear = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+        await database.GetCollection<BsonDocument>(MongoCollectionNames.Jobs).InsertManyAsync(
+        [
+            new BsonDocument { { "budget", metalBudget }, { "startDate", inYear } },
+            new BsonDocument { { "budget", metalRevision }, { "startDate", inYear } },
+            new BsonDocument { { "budget", corticaBudget }, { "startDate", inYear } },
+            new BsonDocument { { "budget", corticaBudget }, { "startDate", new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc) } },
+            new BsonDocument { { "budget", noClient }, { "startDate", inYear } },
+            new BsonDocument { { "budget", ObjectId.GenerateNewId() }, { "startDate", inYear } },
+        ], cancellationToken: Cancellation);
+
+        var counts = await new MongoJobRepository(database).CountStartedByClientAsync(Boundaries[0], Boundaries[^1], Cancellation);
+
+        counts.Should().BeEquivalentTo(new Dictionary<string, int> { [metal.ToString()] = 2, [cortica.ToString()] = 1 });
+    }
+
+    [Fact]
+    public async Task New_budgets_are_counted_by_client_in_the_range()
+    {
+        var database = Database();
+        ObjectId metal = ObjectId.GenerateNewId(), cortica = ObjectId.GenerateNewId();
+        var inYear = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+        await database.GetCollection<BsonDocument>(MongoCollectionNames.Budgets).InsertManyAsync(
+        [
+            new BsonDocument { { "client", metal }, { "revision", 0 }, { "date", inYear } },
+            new BsonDocument { { "client", metal }, { "revision", 1 }, { "date", inYear } },
+            new BsonDocument { { "client", metal }, { "revision", 0 }, { "date", inYear } },
+            new BsonDocument { { "client", cortica }, { "revision", 0 }, { "date", inYear } },
+            new BsonDocument { { "client", cortica }, { "revision", 0 }, { "date", new DateTime(2025, 12, 31, 0, 0, 0, DateTimeKind.Utc) } },
+            new BsonDocument { { "revision", 0 }, { "date", inYear } },
+        ], cancellationToken: Cancellation);
+
+        var counts = await new MongoBudgetRepository(database).CountNewByClientAsync(Boundaries[0], Boundaries[^1], Cancellation);
+
+        counts.Should().BeEquivalentTo(new Dictionary<string, int> { [metal.ToString()] = 2, [cortica.ToString()] = 1 });
+    }
+
     private static BsonDocument Job(DateTime startDate) => new("startDate", startDate);
 
     private static BsonDocument Budget(int revision, DateTime date) => new() { { "revision", revision }, { "date", date } };

@@ -38,6 +38,12 @@ public interface IBudgetRepository
     /// </summary>
     Task<IReadOnlyList<int>> CountNewByIntervalAsync(IReadOnlyList<DateTime> boundaries, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The dashboard's clients chart: the new budgets (revision 0) whose <c>date</c> is in <c>[fromTime, toTime)</c> (UTC), by
+    /// client (client id → count).
+    /// </summary>
+    Task<IReadOnlyDictionary<string, int>> CountNewByClientAsync(DateTime fromTime, DateTime toTime, CancellationToken cancellationToken);
+
     /// <summary>Whether any document has this number (the numbering's collision guard, PLAN.md §4.7).</summary>
     Task<bool> NumberExistsAsync(string budgetNumber, CancellationToken cancellationToken);
 

@@ -2300,11 +2300,41 @@ body {
   margin: 0 auto;
 }
 
-/* Dashboard's monthly line chart (above the pie, same width): the year picker on the right of its header. */
+/* Dashboard's year charts (above the pie): the year picker on the right of their header, the monthly line chart on
+   the left and the top clients bar chart on the right; stacked when there is no room for both. */
 .dashboard-monthly {
   width: 100%;
-  max-width: 960px;
+  max-width: 1600px;
   margin: 0 auto 2rem;
+}
+
+.dashboard-yearly-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1.5rem;
+}
+
+.dashboard-yearly-chart {
+  min-width: 0;
+}
+
+.dashboard-chart-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.dashboard-clients-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.dashboard-empty {
+  padding: 2rem 0;
+  text-align: center;
 }
 
 .dashboard-monthly-header {

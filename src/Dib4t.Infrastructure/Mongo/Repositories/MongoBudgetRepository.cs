@@ -115,6 +115,13 @@ internal sealed class MongoBudgetRepository(IMongoDatabase database) : IBudgetRe
     public Task<IReadOnlyList<int>> CountNewByIntervalAsync(IReadOnlyList<DateTime> boundaries, CancellationToken cancellationToken) =>
         IntervalCounts.CountAsync(_raw, new BsonDocument("revision", 0), "date", boundaries, cancellationToken);
 
+    public Task<IReadOnlyDictionary<string, int>> CountNewByClientAsync(DateTime fromTime, DateTime toTime, CancellationToken cancellationToken) =>
+        IntervalCounts.CountByIdAsync(_raw,
+        [
+            new BsonDocument("$match", new BsonDocument { { "revision", 0 }, { "date", IntervalCounts.Range(fromTime, toTime) } }),
+            IntervalCounts.GroupCount("$client"),
+        ], cancellationToken);
+
     public async Task<bool> NumberExistsAsync(string budgetNumber, CancellationToken cancellationToken) =>
         await _budgets.Find(Builders<BudgetDocument>.Filter.Eq(b => b.BudgetNumber, budgetNumber)).Limit(1).AnyAsync(cancellationToken);
 

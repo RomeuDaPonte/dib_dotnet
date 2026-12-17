@@ -46,6 +46,12 @@ public interface IJobRepository
     Task<IReadOnlyList<int>> CountStartedByIntervalAsync(IReadOnlyList<DateTime> boundaries, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The dashboard's clients chart: the jobs whose <c>startDate</c> is a date in <c>[fromTime, toTime)</c> (UTC), by the client
+    /// of their budget (client id → count); a job whose budget or client is missing is in none.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, int>> CountStartedByClientAsync(DateTime fromTime, DateTime toTime, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Legacy <c>getByBudgetNumber</c>: the first job (natural order) whose budget has <paramref name="budgetNumber"/>,
     /// with its budget (not its client or author); <c>null</c> when none.
     /// </summary>
@@ -87,6 +93,9 @@ public sealed record ValidTryCounters(int One, int Two, int Three);
 
 /// <summary>The dashboard's line chart: per month (January first), the jobs created and the new budgets.</summary>
 public sealed record MonthlyCounts(IReadOnlyList<int> Jobs, IReadOnlyList<int> Budgets);
+
+/// <summary>The dashboard's clients chart: a client's jobs created and new budgets in a year.</summary>
+public sealed record ClientCounts(string ClientId, string Name, int Jobs, int Budgets);
 
 /// <summary>Which jobs a list or count reads.</summary>
 /// <param name="States">Only these states; <c>null</c> = every state.</param>

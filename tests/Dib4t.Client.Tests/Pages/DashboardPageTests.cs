@@ -23,6 +23,72 @@ public sealed class DashboardPageTests : IAsyncDisposable
             TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid")));
         _jobs.ValidTryOnFirstTestCountersAsync(Arg.Any<int>()).Returns(ApiResult.Success(new ValidTryCountersResponse(7, 2, 1)));
         _jobs.MonthlyCountsAsync(Arg.Any<int>()).Returns(call => ApiResult.Success(Monthly(call.Arg<int>())));
+        _jobs.ClientCountsAsync(Arg.Any<int>()).Returns(call => ApiResult.Success(Clients(call.Arg<int>())));
+    }
+
+    /// <summary>
+    /// 15 clients "C01" … "C15" (in reverse order) where client i has i budgets and 16 − i jobs, plus one with jobs only
+    /// and the year's last two digits as its jobs, so the year shows in the chart.
+    /// </summary>
+    private static IReadOnlyList<ClientCountsResponse> Clients(int year) =>
+    [
+        .. Enumerable.Range(1, 15).Reverse().Select(i => new ClientCountsResponse($"id{i}", $"C{i:00}", 16 - i, i)),
+        new("idY", "Cliente com um nome muito comprido", year % 100, 0),
+    ];
+
+    [Fact]
+    public async Task The_bar_chart_shows_the_12_clients_with_most_budgets_with_both_bars_by_default()
+    {
+        var page = await RenderAsync("canSeeDashboard");
+
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-bar-chart]"));
+        await _jobs.Received(1).ClientCountsAsync(2027);
+        var bars = page.Find("[data-testid=dashboard-bar-chart]");
+        bars.GetAttribute("data-ranking").Should().Be("Budgets");
+        bars.GetAttribute("data-clients").Should().Be("C15|C14|C13|C12|C11|C10|C09|C08|C07|C06|C05|C04");
+        var chart = page.FindComponents<MudChart<double>>().Single(c => c.Instance.ChartType == ChartType.Bar).Instance;
+        chart.ChartSeries.Select(s => s.Name).Should().Equal(Dashboard.LineSeriesNames);
+        chart.ChartSeries[0].Data.Values.Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
+        chart.ChartSeries[1].Data.Values.Should().Equal(15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4);
+        chart.ChartOptions!.ChartPalette.Should().StartWith(Dashboard.LinePalette, "jobs green, budgets blue as the line chart");
+    }
+
+    [Fact]
+    public async Task The_toggle_ranks_by_jobs_without_asking_again_and_a_long_name_is_shortened()
+    {
+        var page = await RenderAsync("canSeeDashboard");
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-bar-chart]"));
+
+        var toggle = page.FindComponent<MudToggleGroup<Dashboard.ClientRanking>>();
+        await page.InvokeAsync(() => toggle.Instance.ValueChanged.InvokeAsync(Dashboard.ClientRanking.Jobs));
+
+        var bars = page.Find("[data-testid=dashboard-bar-chart]");
+        bars.GetAttribute("data-ranking").Should().Be("Jobs");
+        bars.GetAttribute("data-clients").Should().StartWith("Cliente com um nome muito comprido|C01|C02|").And.EndWith("|C11");
+        bars.GetAttribute("data-jobs").Should().StartWith("27,15,14,");
+        var chart = page.FindComponents<MudChart<double>>().Single(c => c.Instance.ChartType == ChartType.Bar).Instance;
+        chart.ChartLabels[0].Should().Be("Cliente com um…").And.HaveLength(Dashboard.ClientLabelLength - 1);
+        await _jobs.Received(1).ClientCountsAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public void Top_leaves_out_clients_without_the_chosen_count_and_breaks_ties_by_the_other_then_the_name()
+    {
+        ClientCountsResponse[] clients = [new("1", "B", 1, 2), new("2", "A", 1, 2), new("3", "C", 5, 2), new("4", "D", 9, 0)];
+
+        Dashboard.Top(clients, Dashboard.ClientRanking.Budgets).Select(c => c.Name).Should().Equal("C", "A", "B");
+        Dashboard.Top(clients, Dashboard.ClientRanking.Jobs).Select(c => c.Name).Should().Equal("D", "C", "A", "B");
+    }
+
+    [Fact]
+    public async Task A_year_without_clients_says_so()
+    {
+        _jobs.ClientCountsAsync(Arg.Any<int>()).Returns(ApiResult.Success<IReadOnlyList<ClientCountsResponse>>([]));
+
+        var page = await RenderAsync("canSeeDashboard");
+
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-bar-chart]").TextContent.Should().Contain("Sem clientes neste ano."));
+        page.FindComponents<MudChart<double>>().Should().NotContain(c => c.Instance.ChartType == ChartType.Bar);
     }
 
     /// <summary>Counts that say which year they are for: jobs = year % 100 + month index, budgets = month index.</summary>
@@ -60,6 +126,7 @@ public sealed class DashboardPageTests : IAsyncDisposable
 
         page.WaitForAssertion(() => page.Find("[data-testid=dashboard-line-chart]").GetAttribute("data-jobs").Should().StartWith("24,25,"));
         await _jobs.Received(1).MonthlyCountsAsync(2024);
+        await _jobs.Received(1).ClientCountsAsync(2024);
         page.Find("[data-testid=dashboard-monthly]").GetAttribute("data-year").Should().Be("2024");
         await _jobs.Received(1).ValidTryOnFirstTestCountersAsync(Arg.Any<int>());
     }

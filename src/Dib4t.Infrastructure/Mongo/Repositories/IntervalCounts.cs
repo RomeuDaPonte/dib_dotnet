@@ -41,4 +41,23 @@ internal static class IntervalCounts
 
         return counts;
     }
+
+    /// <summary>The <c>$group</c> counts of an aggregation's last stage: <c>{ _id: ObjectId, n }</c> → id text → n.</summary>
+    public static async Task<IReadOnlyDictionary<string, int>> CountByIdAsync(
+        IMongoCollection<BsonDocument> collection, IEnumerable<BsonDocument> pipeline, CancellationToken cancellationToken)
+    {
+        var groups = await collection.Aggregate<BsonDocument>(pipeline.ToArray(), cancellationToken: cancellationToken).ToListAsync(cancellationToken);
+        return groups.Where(g => g["_id"].IsObjectId).ToDictionary(g => g["_id"].AsObjectId.ToString(), g => g["n"].ToInt32(), StringComparer.Ordinal);
+    }
+
+    /// <summary><c>{ $gte: from, $lt: to }</c> as UTC dates.</summary>
+    public static BsonDocument Range(DateTime from, DateTime to) => new()
+    {
+        { "$gte", new BsonDateTime(DateTime.SpecifyKind(from, DateTimeKind.Utc)) },
+        { "$lt", new BsonDateTime(DateTime.SpecifyKind(to, DateTimeKind.Utc)) },
+    };
+
+    /// <summary><c>{ $group: { _id: field, n: { $sum: 1 } } }</c>.</summary>
+    public static BsonDocument GroupCount(string field) =>
+        new("$group", new BsonDocument { { "_id", field }, { "n", new BsonDocument("$sum", 1) } });
 }

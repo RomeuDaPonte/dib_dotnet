@@ -26,6 +26,9 @@ public interface IJobApi
     /// <summary><c>GET getMonthlyCountsByYear/:year</c>: the dashboard's line chart (jobs created and new budgets per month of <paramref name="year"/>).</summary>
     Task<ApiResult<MonthlyCountsResponse>> MonthlyCountsAsync(int year);
 
+    /// <summary><c>GET getClientCountsByYear/:year</c>: the dashboard's clients chart (jobs created and new budgets per client in <paramref name="year"/>).</summary>
+    Task<ApiResult<IReadOnlyList<ClientCountsResponse>>> ClientCountsAsync(int year);
+
     /// <summary><c>GET getById/:jobId</c>: the job (a missing one is an unexpected error).</summary>
     Task<ApiResult<JobResponse<BudgetResponse>>> GetByIdAsync(string jobId);
 
@@ -88,6 +91,9 @@ public sealed class JobApi(HttpClient http) : IJobApi
 
     public Task<ApiResult<MonthlyCountsResponse>> MonthlyCountsAsync(int year) =>
         ApiCalls.SendAsync<MonthlyCountsResponse>(http, HttpMethod.Get, "api/job/getMonthlyCountsByYear/" + year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    public Task<ApiResult<IReadOnlyList<ClientCountsResponse>>> ClientCountsAsync(int year) =>
+        ApiCalls.SendAsync<IReadOnlyList<ClientCountsResponse>>(http, HttpMethod.Get, "api/job/getClientCountsByYear/" + year.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
     public Task<ApiResult<JobResponse<BudgetResponse>>> GetByIdAsync(string jobId) =>
         ApiCalls.SendAsync<JobResponse<BudgetResponse>>(http, HttpMethod.Get, "api/job/getById/" + Uri.EscapeDataString(jobId));

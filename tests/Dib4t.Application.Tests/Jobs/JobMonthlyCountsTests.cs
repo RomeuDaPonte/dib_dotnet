@@ -5,13 +5,14 @@ using Dib4t.Application.Jobs;
 using Dib4t.Application.Nas;
 using Dib4t.Application.Printing;
 using Dib4t.Application.Settings;
+using Dib4t.Domain.Entities;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 
 namespace Dib4t.Application.Tests.Jobs;
 
-/// <summary><c>GET getMonthlyCountsByYear/:year</c>: the dashboard's line chart (jobs created and new budgets per month).</summary>
+/// <summary><c>GET getMonthlyCountsByYear/:year</c> and <c>getClientCountsByYear/:year</c>: the dashboard's line and clients charts.</summary>
 public sealed class JobMonthlyCountsTests
 {
     private static readonly int[] JobCounts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -19,10 +20,11 @@ public sealed class JobMonthlyCountsTests
 
     private readonly IJobRepository _jobs = Substitute.For<IJobRepository>();
     private readonly IBudgetRepository _budgets = Substitute.For<IBudgetRepository>();
+    private readonly IEntityRepository _entities = Substitute.For<IEntityRepository>();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private JobsService Service => new(_budgets, Substitute.For<IBudgetTaskRepository>(), Substitute.For<IEntityRepository>(), _jobs,
+    private JobsService Service => new(_budgets, Substitute.For<IBudgetTaskRepository>(), _entities, _jobs,
         Substitute.For<IPrinterSettingsRepository>(), Substitute.For<INasFileShare>(), Substitute.For<ILabelPrinter>(),
         new FakeTimeProvider(), Options.Create(new AppOptions { TimeZone = "Europe/Lisbon" }), new RecordingLogger<JobsService>());
 
@@ -50,9 +52,40 @@ public sealed class JobMonthlyCountsTests
     public async Task A_year_out_of_range_is_a_400_and_nothing_is_counted(int year)
     {
         var counted = await Service.CountMonthlyAsync(year, Cancellation);
+        var byClient = await Service.CountByClientAsync(year, Cancellation);
 
         counted.Error!.Kind.Should().Be(ErrorKind.Validation);
+        byClient.Error!.Kind.Should().Be(ErrorKind.Validation);
         _jobs.ReceivedCalls().Should().BeEmpty();
         _budgets.ReceivedCalls().Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Clients_get_both_counts_and_their_names_for_the_year()
+    {
+        _jobs.CountStartedByClientAsync(Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<string, int> { ["a"] = 3, ["gone"] = 1 });
+        _budgets.CountNewByClientAsync(Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<string, int> { ["a"] = 5, ["b"] = 2 });
+        _entities.ListByNameAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            Entity("a", " Metalúrgica do Ave "),
+            Entity("b", "Cortiças Reunidas"),
+            Entity("c", "Sem atividade"),
+        ]);
+
+        var counted = await Service.CountByClientAsync(2026, Cancellation);
+
+        counted.Value.Should().Equal(
+            new ClientCounts("gone", JobsService.UnknownClient, 1, 0),
+            new ClientCounts("b", "Cortiças Reunidas", 0, 2),
+            new ClientCounts("a", "Metalúrgica do Ave", 3, 5));
+        var from = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var to = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        await _jobs.Received(1).CountStartedByClientAsync(from, to, Arg.Any<CancellationToken>());
+        await _budgets.Received(1).CountNewByClientAsync(from, to, Arg.Any<CancellationToken>());
+    }
+
+    private static BusinessEntity Entity(string id, string name) =>
+        new(id, name, null, null, null, null, null, null, 0);
 }
