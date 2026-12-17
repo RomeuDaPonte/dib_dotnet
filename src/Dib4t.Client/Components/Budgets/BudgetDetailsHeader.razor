@@ -40,7 +40,7 @@
         @if (State.CanEdit)
         {
             <MudTooltip Text="Bloquear">
-                <MudIconButton Icon="@Icons.Material.Filled.LockOpen" Size="Size.Large" aria-label="Bloquear" OnClick="State.ToggleLock" />
+                <MudIconButton Icon="@Icons.Material.Filled.LockOpen" Color="Color.Success" Size="Size.Large" aria-label="Bloquear" OnClick="State.ToggleLock" />
             </MudTooltip>
             <MudTooltip Text="Importar">
                 <MudIconButton Icon="@Icons.Material.Filled.AssignmentReturned" Size="Size.Large" aria-label="Importar" OnClick="OnImport" />
@@ -49,7 +49,7 @@
         else
         {
             <MudTooltip Text="Desbloquear">
-                <MudIconButton Icon="@Icons.Material.Filled.Lock" Size="Size.Large" aria-label="Desbloquear" OnClick="State.ToggleLock" />
+                <MudIconButton Icon="@Icons.Material.Filled.Lock" Color="Color.Error" Size="Size.Large" aria-label="Desbloquear" OnClick="State.ToggleLock" />
             </MudTooltip>
         }
     </section>
