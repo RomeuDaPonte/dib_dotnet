@@ -2318,6 +2318,33 @@ body {
   min-width: 0;
 }
 
+.dashboard-invoicing {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto 2rem;
+}
+
+/* The invoicing chart is drawn at its real size (MatchBoundsToSize): larger axis and legend text than MudChart's
+   12px, so the budget numbers and euros read well. */
+.dashboard-invoicing .dashboard-chart-title {
+  font-size: 1.25rem;
+}
+
+.dashboard-invoicing-chart .mud-charts-xaxis text,
+.dashboard-invoicing-chart .mud-charts-yaxis text {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.dashboard-invoicing-chart .mud-chart-legend-item .mud-typography {
+  font-size: 1.125rem;
+}
+
+.dashboard-invoicing-chart .mud-chart-legend-marker {
+  width: 1rem;
+  height: 1rem;
+}
+
 .dashboard-chart-title {
   margin: 0;
   font-size: 1rem;

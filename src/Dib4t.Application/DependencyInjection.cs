@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<BudgetTasksService>();
         services.AddScoped<BudgetPdfService>();
         services.AddScoped<JobsService>();
+        services.AddScoped<JobCostsService>();
         services.AddScoped<DefaultDataSeeder>();
         services.AddSingleton<DatabaseOperationLock>();
         services.AddSingleton<RestoreTracker>();

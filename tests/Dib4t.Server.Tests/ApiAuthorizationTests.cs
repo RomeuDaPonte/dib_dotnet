@@ -86,6 +86,7 @@ public sealed class ApiAuthorizationTests(AppWithMongo app) : IClassFixture<AppW
         ["GET /api/job/getValidTryOnFirstTestCountersByYear/{year}"] = 'T',
         ["GET /api/job/getMonthlyCountsByYear/{year:int}"] = 'T',
         ["GET /api/job/getClientCountsByYear/{year:int}"] = 'T',
+        ["GET /api/job/getForInvoicingCosts"] = 'T',
         ["GET /api/job/getUnfinished"] = 'T',
         ["GET /api/job/getAll"] = 'T',
         ["GET /api/job/getByState/{state}"] = 'T',

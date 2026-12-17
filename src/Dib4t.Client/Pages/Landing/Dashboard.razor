@@ -15,7 +15,8 @@
    Above it (not in legacy), side by side (stacked when narrow), both for a year (the current local year at first,
    another one chosen with the year-only picker, calendar icon): on the left the monthly line chart, jobs created
    (green) and new budgets (blue) per month; on the right the top 12 clients by new budgets or by jobs created (a
-   toggle), with a jobs bar and a budgets bar for each. *@
+   toggle), with a jobs bar and a budgets bar for each. Under them, above the pie: every job in "Para faturação", its
+   value (green bar) and its registered cost so far (red bar, the job details page's wrench box), by budget number. *@
 @if (Session.User?.HasRole(RoleNames.CanSeeDashboard) != true)
 {
     <p class="settings-denied">@AuthTexts.NoPermission</p>
@@ -72,6 +73,26 @@ else
                 }
             </div>
         </div>
+    </section>
+
+    <section class="dashboard-invoicing" data-testid="dashboard-invoicing">
+        <h2 class="dashboard-chart-title">Obras para faturação: valor e custo registado</h2>
+        @if (_invoicing is { } invoicing)
+        {
+            <div class="dashboard-invoicing-chart" data-testid="dashboard-invoicing-chart"
+                 data-jobs="@string.Join('|', _invoicingLabels)" data-values="@string.Join(',', invoicing.Select(j => Number(j.FinalPrice)))"
+                 data-costs="@string.Join(',', invoicing.Select(j => Number(j.Registered ?? 0)))">
+                @if (invoicing.Count == 0)
+                {
+                    <p class="dashboard-empty">Sem obras para faturação.</p>
+                }
+                else
+                {
+                    <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_invoicingSeries" ChartLabels="@_invoicingLabels" ChartOptions="@_invoicingOptions"
+                              LegendPosition="Position.Bottom" Width="100%" Height="@InvoicingChartHeight" MatchBoundsToSize="true" />
+                }
+            </div>
+        }
     </section>
 
     @if (_counters is { } counters)
@@ -163,6 +184,27 @@ else
             .ThenBy(c => c.Name, StringComparer.CurrentCulture).Take(TopClients)];
     }
 
+    /// <summary>The invoicing chart's series, in this order.</summary>
+    public static readonly string[] InvoicingSeriesNames = ["Valor da obra", "Custo registado"];
+
+    /// <summary>The invoicing chart's colors: value green, registered cost red.</summary>
+    public static readonly string[] InvoicingPalette = ["#008000", "#e53935"];
+
+    /// <summary>The invoicing chart's height: taller than the others, to read it better (its width is the page's).</summary>
+    public const string InvoicingChartHeight = "600px";
+
+    private readonly BarChartOptions _invoicingOptions = new()
+    {
+        ChartPalette = InvoicingPalette, ShowLegend = true, ShowToolTips = true,
+        YAxisFormat = "0 €", YAxisLines = true, XAxisLines = false, XAxisLabelRotation = 45, BarWidthRatio = 0.8,
+    };
+
+    private IReadOnlyList<JobCostPointResponse>? _invoicing;
+
+    private string[] _invoicingLabels = [];
+
+    private List<ChartSeries<double>> _invoicingSeries = [];
+
     private int _currentYear;
 
     private int _year;
@@ -176,6 +218,7 @@ else
 
         _currentYear = _year = Time.GetLocalNow().Year;
         var yearly = LoadYearAsync(_year);
+        var invoicing = LoadInvoicingAsync();
         var answer = await Jobs.ValidTryOnFirstTestCountersAsync(_currentYear);
         if (answer is { IsSuccess: true, Value: { } counters })
         {
@@ -184,7 +227,31 @@ else
         }
 
         await yearly;
+        await invoicing;
     }
+
+    /// <summary>
+    /// The jobs in "Para faturação" (not by year): their value and registered cost, one point per job labeled by its
+    /// budget number. A cost that is not a number on the details page is drawn as 0; a failure shows no chart.
+    /// </summary>
+    private async Task LoadInvoicingAsync()
+    {
+        var answer = await Jobs.ForInvoicingCostsAsync();
+        if (answer is not { IsSuccess: true, Value: { } jobs })
+        {
+            return;
+        }
+
+        _invoicing = jobs;
+        _invoicingLabels = [.. jobs.Select(j => j.BudgetNumber ?? "?")];
+        _invoicingSeries =
+        [
+            new() { Name = InvoicingSeriesNames[0], Data = jobs.Select(j => j.FinalPrice).ToArray() },
+            new() { Name = InvoicingSeriesNames[1], Data = jobs.Select(j => j.Registered ?? 0).ToArray() },
+        ];
+    }
+
+    private static string Number(double value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private async Task OnYearChangedAsync(DateTime? date)
     {

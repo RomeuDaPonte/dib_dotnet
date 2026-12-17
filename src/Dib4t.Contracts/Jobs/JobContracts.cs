@@ -146,6 +146,12 @@ public sealed record MonthlyCountsResponse(IReadOnlyList<int> Jobs, IReadOnlyLis
 /// <summary><c>GET /api/job/getClientCountsByYear/:year</c>: the dashboard's clients chart, one per client with a job or budget in the year.</summary>
 public sealed record ClientCountsResponse(string ClientId, string Name, int Jobs, int Budgets);
 
+/// <summary>
+/// <c>GET /api/job/getForInvoicingCosts</c>: the dashboard's invoicing chart, one per job in "Para faturação" (by budget
+/// number): its value and its registered cost so far (<c>null</c>: not a number on the details page).
+/// </summary>
+public sealed record JobCostPointResponse(string JobId, string? BudgetNumber, string? ClientName, double FinalPrice, double? Registered);
+
 /// <summary><c>PATCH /api/job/dueDate/:jobId</c> body (the date input's <c>yyyy-MM-dd</c>).</summary>
 public sealed record JobDueDateRequest(string DueDate);
 

@@ -24,6 +24,47 @@ public sealed class DashboardPageTests : IAsyncDisposable
         _jobs.ValidTryOnFirstTestCountersAsync(Arg.Any<int>()).Returns(ApiResult.Success(new ValidTryCountersResponse(7, 2, 1)));
         _jobs.MonthlyCountsAsync(Arg.Any<int>()).Returns(call => ApiResult.Success(Monthly(call.Arg<int>())));
         _jobs.ClientCountsAsync(Arg.Any<int>()).Returns(call => ApiResult.Success(Clients(call.Arg<int>())));
+        _jobs.ForInvoicingCostsAsync().Returns(ApiResult.Success<IReadOnlyList<JobCostPointResponse>>(
+        [
+            new("j1", "26-0002", "Metalúrgica do Ave", 5000, 3200.5),
+            new("j2", "26-0009", "Cortiças Reunidas", 800, null),
+            new("j3", null, null, 100, 40),
+        ]));
+    }
+
+    [Fact]
+    public async Task The_invoicing_bar_chart_shows_value_and_registered_cost_per_job_between_the_year_charts_and_the_pie()
+    {
+        var page = await RenderAsync("canSeeDashboard");
+
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-invoicing-chart]"));
+        var chart = page.Find("[data-testid=dashboard-invoicing-chart]");
+        chart.GetAttribute("data-jobs").Should().Be("26-0002|26-0009|?");
+        chart.GetAttribute("data-values").Should().Be("5000,800,100");
+        chart.GetAttribute("data-costs").Should().Be("3200.5,0,40", "a cost that is not a number is drawn as 0");
+        page.Markup.IndexOf("dashboard-yearly-charts", StringComparison.Ordinal).Should().BeLessThan(page.Markup.IndexOf("dashboard-invoicing", StringComparison.Ordinal));
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-chart]"));
+        page.Markup.IndexOf("dashboard-invoicing", StringComparison.Ordinal).Should().BeLessThan(page.Markup.IndexOf("dashboard-chart\"", StringComparison.Ordinal));
+        var bars = page.FindComponents<MudChart<double>>().Single(c => c.Instance.ChartSeries.Select(s => s.Name).SequenceEqual(Dashboard.InvoicingSeriesNames)).Instance;
+        bars.ChartType.Should().Be(ChartType.Bar, "two bars per job, like the clients chart");
+        bars.ChartSeries[0].Data.Values.Should().Equal(5000, 800, 100);
+        bars.ChartSeries[1].Data.Values.Should().Equal(3200.5, 0, 40);
+        bars.ChartOptions!.ChartPalette.Should().StartWith(Dashboard.InvoicingPalette);
+        await _jobs.Received(1).ForInvoicingCostsAsync();
+    }
+
+    [Fact]
+    public async Task No_job_for_invoicing_says_so_and_the_year_does_not_reload_it()
+    {
+        _jobs.ForInvoicingCostsAsync().Returns(ApiResult.Success<IReadOnlyList<JobCostPointResponse>>([]));
+
+        var page = await RenderAsync("canSeeDashboard");
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-invoicing-chart]").TextContent.Should().Contain("Sem obras para faturação."));
+        var picker = page.FindComponent<MudDatePicker>();
+        await page.InvokeAsync(() => picker.Instance.DateChanged.InvokeAsync(new DateTime(2024, 1, 1)));
+
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-monthly]").GetAttribute("data-year").Should().Be("2024"));
+        await _jobs.Received(1).ForInvoicingCostsAsync();
     }
 
     /// <summary>
@@ -46,7 +87,7 @@ public sealed class DashboardPageTests : IAsyncDisposable
         var bars = page.Find("[data-testid=dashboard-bar-chart]");
         bars.GetAttribute("data-ranking").Should().Be("Budgets");
         bars.GetAttribute("data-clients").Should().Be("C15|C14|C13|C12|C11|C10|C09|C08|C07|C06|C05|C04");
-        var chart = page.FindComponents<MudChart<double>>().Single(c => c.Instance.ChartType == ChartType.Bar).Instance;
+        var chart = ClientsChart(page);
         chart.ChartSeries.Select(s => s.Name).Should().Equal(Dashboard.LineSeriesNames);
         chart.ChartSeries[0].Data.Values.Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
         chart.ChartSeries[1].Data.Values.Should().Equal(15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4);
@@ -66,7 +107,7 @@ public sealed class DashboardPageTests : IAsyncDisposable
         bars.GetAttribute("data-ranking").Should().Be("Jobs");
         bars.GetAttribute("data-clients").Should().StartWith("Cliente com um nome muito comprido|C01|C02|").And.EndWith("|C11");
         bars.GetAttribute("data-jobs").Should().StartWith("27,15,14,");
-        var chart = page.FindComponents<MudChart<double>>().Single(c => c.Instance.ChartType == ChartType.Bar).Instance;
+        var chart = ClientsChart(page);
         chart.ChartLabels[0].Should().Be("Cliente com um…").And.HaveLength(Dashboard.ClientLabelLength - 1);
         await _jobs.Received(1).ClientCountsAsync(Arg.Any<int>());
     }
@@ -88,7 +129,7 @@ public sealed class DashboardPageTests : IAsyncDisposable
         var page = await RenderAsync("canSeeDashboard");
 
         page.WaitForAssertion(() => page.Find("[data-testid=dashboard-bar-chart]").TextContent.Should().Contain("Sem clientes neste ano."));
-        page.FindComponents<MudChart<double>>().Should().NotContain(c => c.Instance.ChartType == ChartType.Bar);
+        page.FindComponents<MudChart<double>>().Should().NotContain(c => c.Instance.ChartType == ChartType.Bar && c.Instance.ChartSeries.Select(s => s.Name).SequenceEqual(Dashboard.LineSeriesNames));
     }
 
     /// <summary>Counts that say which year they are for: jobs = year % 100 + month index, budgets = month index.</summary>
@@ -191,6 +232,11 @@ public sealed class DashboardPageTests : IAsyncDisposable
         page.Markup.Should().Contain(Dib4t.SharedKernel.Auth.AuthTexts.NoPermission);
         _jobs.ReceivedCalls().Should().BeEmpty();
     }
+
+    /// <summary>The clients bar chart (the invoicing chart is a bar chart too: told apart by its series).</summary>
+    private static MudChart<double> ClientsChart(IRenderedComponent<Dashboard> page) =>
+        page.FindComponents<MudChart<double>>().Single(c => c.Instance.ChartType == ChartType.Bar
+            && c.Instance.ChartSeries.Select(s => s.Name).SequenceEqual(Dashboard.LineSeriesNames)).Instance;
 
     private async Task<IRenderedComponent<Dashboard>> RenderAsync(string role)
     {

@@ -16,7 +16,7 @@ namespace Dib4t.Server.Controllers;
 /// </summary>
 [Route("api/job")]
 [Authorize]
-public sealed class JobController(JobsService jobs, IHostEnvironment environment) : LegacyControllerBase
+public sealed class JobController(JobsService jobs, JobCostsService costs, IHostEnvironment environment) : LegacyControllerBase
 {
     private string? UserName => User.FindFirst(Dib4tClaims.Name)?.Value;
 
@@ -148,6 +148,12 @@ public sealed class JobController(JobsService jobs, IHostEnvironment environment
     [HttpGet("getClientCountsByYear/{year:int}")]
     public async Task<IActionResult> ClientCounts(int year, CancellationToken cancellationToken) =>
         Answer(await jobs.CountByClientAsync(year, cancellationToken), list => list.Select(c => new ClientCountsResponse(c.ClientId, c.Name, c.Jobs, c.Budgets)));
+
+    /// <summary><c>GET getForInvoicingCosts</c>: the dashboard's invoicing chart (value and registered cost of each job in "Para faturação").</summary>
+    [HttpGet("getForInvoicingCosts")]
+    public async Task<IActionResult> ForInvoicingCosts(CancellationToken cancellationToken) =>
+        Ok((await costs.ListForInvoicingAsync(cancellationToken))
+            .Select(p => new JobCostPointResponse(p.JobId, p.BudgetNumber, p.ClientName, p.FinalPrice, p.Registered)));
 
     [HttpGet("getUnfinished")]
     public async Task<IActionResult> Unfinished(CancellationToken cancellationToken) =>

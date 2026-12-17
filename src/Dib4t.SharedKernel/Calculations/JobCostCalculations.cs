@@ -80,7 +80,7 @@ public static class JobCostCalculations
         {
             deviationEuros = TotalDeviation(tasks, values, pagePrices);
             deviationPercent = JsValue.Text(JsNumber.ToFixed(deviationEuros * 100 / TasksTotal(tasks), 0));
-            registered = SumOfAllExpenses(tasks, values, pagePrices);
+            registered = Registered(tasks, job, prices);
         }
 
         var tasksTotal = TasksTotal(tasks);
@@ -120,6 +120,30 @@ public static class JobCostCalculations
             var spent = value.OrDefault(0);
             return Row(label, totals[type], RowState(tasks, JsValue.Of(0), totals[type], type, spent, null), spent);
         }
+    }
+
+    /// <summary>
+    /// The summary's registered cost (the wrench box of the job details page): <see cref="SumOfAllExpenses"/> with the
+    /// page's prices (<c>others = components = 1</c>) and a missing statistic's hours as 0; 0 for a budget without tasks.
+    /// </summary>
+    public static double Registered(IReadOnlyList<CostTask> tasks, JobCostValues job, IReadOnlyDictionary<string, double> prices)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(prices);
+        if (tasks.Count == 0)
+        {
+            return 0;
+        }
+
+        var pagePrices = new Dictionary<string, double>(prices, StringComparer.Ordinal) { [TaskTypes.Others] = 1, [TaskTypes.Components] = 1 };
+        var values = job with
+        {
+            DevelopmentHours = job.DevelopmentHours.OrDefault(0),
+            MachiningHours = job.MachiningHours.OrDefault(0),
+            AssemblyHours = job.AssemblyHours.OrDefault(0),
+        };
+        return SumOfAllExpenses(tasks, values, pagePrices);
     }
 
     /// <summary><c>calculateTasksTotalWithoutMargin</c>: <c>Σ unitPrice × quantity</c> in the tasks' order.</summary>
