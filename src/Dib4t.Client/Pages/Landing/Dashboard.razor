@@ -15,9 +15,10 @@
    its legend goes below it when narrow (§8.4; legacy: a fixed 600px). Nothing is shown until the counters are loaded,
    as legacy.
    Above it (not in legacy), side by side (stacked when narrow), both for a year (the current local year at first,
-   another one chosen in the year dropdown on the left, newest first down to 2020): on the left the monthly line chart, jobs created
-   (green) and new budgets (blue) per month; on the right the top 12 clients by new budgets or by jobs created (a
-   toggle), with a jobs bar and a budgets bar for each. Under them, above the pie: every job in "Para faturação", its
+   another one chosen in the year dropdown on the left, newest first down to 2020): on the left the monthly line chart, new budgets
+   (blue) and jobs created (green) per month, each legend entry followed by the year's total (a "Comparar com" dropdown, empty at first, adds the
+   budgets and jobs lines of another year, light blue and light green, to this chart only); on the right the top 12 clients by new budgets or by jobs created (a
+   toggle), with a budgets bar and a jobs bar for each. Under them, above the pie: every job in "Para faturação", its
    value (green bar) and its registered cost so far (blue bar, the job details page's wrench box), by budget number. *@
 @if (Session.User?.HasRole(RoleNames.CanSeeDashboard) != true)
 {
@@ -39,11 +40,23 @@ else
         </div>
         <div class="dashboard-yearly-charts">
             <div class="dashboard-yearly-chart">
-                <h2 class="dashboard-chart-title">Por mês</h2>
+                <div class="dashboard-clients-header">
+                    <h2 class="dashboard-chart-title">Por mês</h2>
+                    @* Another year to compare, on this chart only: none at first; never the year chosen above. *@
+                    <MudSelect T="int?" Label="Comparar com" Value="@_compareYear" ValueChanged="OnCompareYearChangedAsync" Clearable="true"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" Class="dashboard-compare-year" data-testid="dashboard-compare-year">
+                        @foreach (var year in CompareYears(_currentYear, _year))
+                        {
+                            <MudSelectItem T="int?" Value="@year">@year</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
                 @if (_monthly is { } monthly)
                 {
-                    <div class="dashboard-line-chart" data-testid="dashboard-line-chart"
-                         data-jobs="@string.Join(',', monthly.Jobs)" data-budgets="@string.Join(',', monthly.Budgets)">
+                    <div class="dashboard-line-chart" data-testid="dashboard-line-chart" data-compare-year="@_compareYear"
+                         data-jobs="@string.Join(',', monthly.Jobs)" data-budgets="@string.Join(',', monthly.Budgets)"
+                         data-compare-jobs="@(_compare is { } c ? string.Join(',', c.Jobs) : null)"
+                         data-compare-budgets="@(_compare is { } d ? string.Join(',', d.Budgets) : null)">
                         <MudChart T="double" ChartType="ChartType.Line" ChartSeries="@_lineSeries" ChartLabels="@Months" ChartOptions="@_lineOptions"
                                   LegendPosition="Position.Bottom" Width="100%" Height="350px" />
                     </div>
@@ -107,6 +120,8 @@ else
             @* Google Charts draws nothing for a pie of only zeros (no slice, legend or text): neither does this page. *@
             @if (counters.OneCounter + counters.TwoCounter + counters.ThreeCounter > 0)
             {
+                @* Not in legacy: the jobs of the current year by the test they were validated on. *@
+                <h2 class="dashboard-chart-title" data-testid="dashboard-chart-title">@PieTitle</h2>
                 <MudChart T="double" ChartType="ChartType.Pie" ChartSeries="@_series" ChartLabels="@Labels" ChartOptions="@_options"
                           LegendPosition="Position.Right" Width="100%" Height="100%" MatchBoundsToSize="true" />
             }
@@ -118,6 +133,9 @@ else
     /// <summary>The slices in the legacy data order (rows of the google chart's table).</summary>
     public static readonly string[] Labels = ["3º teste", "2º teste", "1º teste"];
 
+    /// <summary>The pie's title: what it counts (the current year's jobs).</summary>
+    public const string PieTitle = "Obras validadas por teste";
+
     /// <summary>The legacy <c>colors</c> option, per slice.</summary>
     public static readonly string[] Palette = ["#ff0000", "#ffa500", "#008000"];
 
@@ -125,10 +143,17 @@ else
     public static readonly string[] Months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
     /// <summary>The line chart's series, in this order.</summary>
-    public static readonly string[] LineSeriesNames = ["Obras criadas", "Orçamentos"];
+    public static readonly string[] LineSeriesNames = ["Orçamentos", "Obras criadas"];
 
-    /// <summary>The line chart's colors: jobs green, budgets blue.</summary>
-    public static readonly string[] LinePalette = ["#008000", "#1e88e5"];
+    /// <summary>The line chart's colors: budgets blue, jobs green.</summary>
+    public static readonly string[] LinePalette = ["#1e88e5", "#008000"];
+
+    /// <summary>The line chart's colors with a year to compare: then the compared year's budgets light blue, jobs light green.</summary>
+    public static readonly string[] ComparePalette = [.. LinePalette, "#90caf9", "#81c784"];
+
+    /// <summary>The years the compare dropdown offers: those of the year dropdown but <paramref name="year"/>.</summary>
+    public static IEnumerable<int?> CompareYears(int currentYear, int year) =>
+        Years(currentYear).Where(y => y != year).Select(y => (int?)y);
 
     /// <summary>The last (oldest) year the dropdown offers.</summary>
     public const int FirstYear = 2020;
@@ -139,9 +164,11 @@ else
 
     private readonly PieChartOptions _options = new() { ChartPalette = Palette, ShowLegend = true, ShowToolTips = true };
 
-    private readonly LineChartOptions _lineOptions = new()
+    private LineChartOptions _lineOptions = LineOptions(LinePalette);
+
+    private static LineChartOptions LineOptions(string[] palette) => new()
     {
-        ChartPalette = LinePalette, ShowLegend = true, ShowToolTips = true, ShowDataMarkers = true, LineStrokeWidth = 3,
+        ChartPalette = palette, ShowLegend = true, ShowToolTips = true, ShowDataMarkers = true, LineStrokeWidth = 3,
         YAxisRequireZeroPoint = true, YAxisFormat = "0", YAxisLines = true, XAxisLines = false,
     };
 
@@ -152,6 +179,10 @@ else
     private MonthlyCountsResponse? _monthly;
 
     private List<ChartSeries<double>> _lineSeries = [];
+
+    private int? _compareYear;
+
+    private MonthlyCountsResponse? _compare;
 
     /// <summary>How many clients the bar chart shows.</summary>
     public const int TopClients = 12;
@@ -198,7 +229,7 @@ else
     public static readonly string[] InvoicingSeriesNames = ["Valor da obra", "Custo registado"];
 
     /// <summary>The invoicing chart's colors: value green, registered cost blue (the same as the other charts' blue).</summary>
-    public static readonly string[] InvoicingPalette = [LinePalette[0], LinePalette[1]];
+    public static readonly string[] InvoicingPalette = [LinePalette[1], LinePalette[0]];
 
     /// <summary>The invoicing chart's height: taller than the others, to read it better (its width is the page's).</summary>
     public const string InvoicingChartHeight = "600px";
@@ -315,6 +346,13 @@ else
         }
 
         _year = year;
+        if (_compareYear == year)
+        {
+            // never the same year twice: the comparison ends
+            _compareYear = null;
+            _compare = null;
+        }
+
         await LoadYearAsync(year);
     }
 
@@ -340,17 +378,26 @@ else
         ShowClients();
     }
 
-    /// <summary>The top clients of the loaded year by the chosen count: jobs (green) and budgets (blue) bars for each.</summary>
+    /// <summary>The top clients of the loaded year by the chosen count: budgets (blue) and jobs (green) bars for each.</summary>
     private void ShowClients()
     {
         _topClients = _clients is null ? [] : Top(_clients, _ranking);
         _barLabels = [.. _topClients.Select(c => c.Name.Length > ClientLabelLength ? c.Name[..(ClientLabelLength - 1)].TrimEnd() + "…" : c.Name)];
         _barSeries =
         [
-            new() { Name = LineSeriesNames[0], Data = _topClients.Select(c => (double)c.Jobs).ToArray() },
-            new() { Name = LineSeriesNames[1], Data = _topClients.Select(c => (double)c.Budgets).ToArray() },
+            new() { Name = LineSeriesNames[0], Data = _topClients.Select(c => (double)c.Budgets).ToArray() },
+            new() { Name = LineSeriesNames[1], Data = _topClients.Select(c => (double)c.Jobs).ToArray() },
         ];
     }
+
+    /// <summary>A line chart legend entry: the series name, then the year's total (no label), e.g. "Orçamentos 123".</summary>
+    public static string WithTotal(string name, IEnumerable<int> perMonth) => $"{name} {perMonth.Sum()}";
+
+    /// <summary>
+    /// A line chart legend entry while comparing: the series name, its year, then that year's total (no label), e.g.
+    /// "Orçamentos 2025 · 123".
+    /// </summary>
+    public static string WithYearAndTotal(string name, int year, IEnumerable<int> perMonth) => $"{name} {year} · {perMonth.Sum()}";
 
     /// <summary>The line chart of <paramref name="year"/>; an answer for a year no longer chosen is dropped, a failure shows no chart.</summary>
     private async Task LoadMonthlyAsync(int year)
@@ -361,19 +408,71 @@ else
             return;
         }
 
-        if (answer is { IsSuccess: true, Value: { } monthly })
+        _monthly = answer is { IsSuccess: true, Value: { } monthly } ? monthly : null;
+        ShowMonthly();
+    }
+
+    /// <summary>
+    /// A year to compare on the line chart only (null: none). Its answer is dropped if another one was chosen since; a
+    /// failure draws only the chosen year's lines.
+    /// </summary>
+    private async Task OnCompareYearChangedAsync(int? year)
+    {
+        if (year == _compareYear)
         {
-            _monthly = monthly;
+            return;
+        }
+
+        _compareYear = year;
+        _compare = null;
+        ShowMonthly();
+        if (year is not { } compareYear)
+        {
+            return;
+        }
+
+        var answer = await Jobs.MonthlyCountsAsync(compareYear);
+        if (year != _compareYear)
+        {
+            return;
+        }
+
+        _compare = answer is { IsSuccess: true, Value: { } monthly } ? monthly : null;
+        ShowMonthly();
+    }
+
+    /// <summary>
+    /// The line chart's series: the chosen year's budgets and jobs, then, when comparing, the compared year's (light
+    /// colors). Without a comparison the legend entries carry no year, as before.
+    /// </summary>
+    private void ShowMonthly()
+    {
+        if (_monthly is not { } monthly)
+        {
+            _lineSeries = [];
+            return;
+        }
+
+        if (_compare is not { } compare || _compareYear is not { } compareYear)
+        {
+            _lineOptions = LineOptions(LinePalette);
             _lineSeries =
             [
-                new() { Name = LineSeriesNames[0], Data = monthly.Jobs.Select(n => (double)n).ToArray() },
-                new() { Name = LineSeriesNames[1], Data = monthly.Budgets.Select(n => (double)n).ToArray() },
+                new() { Name = WithTotal(LineSeriesNames[0], monthly.Budgets), Data = Doubles(monthly.Budgets) },
+                new() { Name = WithTotal(LineSeriesNames[1], monthly.Jobs), Data = Doubles(monthly.Jobs) },
             ];
+            return;
         }
-        else
-        {
-            _monthly = null;
-            _lineSeries = [];
-        }
+
+        _lineOptions = LineOptions(ComparePalette);
+        _lineSeries =
+        [
+            new() { Name = WithYearAndTotal(LineSeriesNames[0], _year, monthly.Budgets), Data = Doubles(monthly.Budgets) },
+            new() { Name = WithYearAndTotal(LineSeriesNames[1], _year, monthly.Jobs), Data = Doubles(monthly.Jobs) },
+            new() { Name = WithYearAndTotal(LineSeriesNames[0], compareYear, compare.Budgets), Data = Doubles(compare.Budgets) },
+            new() { Name = WithYearAndTotal(LineSeriesNames[1], compareYear, compare.Jobs), Data = Doubles(compare.Jobs) },
+        ];
     }
+
+    private static double[] Doubles(IEnumerable<int> values) => [.. values.Select(n => (double)n)];
 }

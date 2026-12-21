@@ -93,9 +93,9 @@ public sealed class DashboardPageTests : IAsyncDisposable
         bars.GetAttribute("data-clients").Should().Be("C15|C14|C13|C12|C11|C10|C09|C08|C07|C06|C05|C04");
         var chart = ClientsChart(page);
         chart.ChartSeries.Select(s => s.Name).Should().Equal(Dashboard.LineSeriesNames);
-        chart.ChartSeries[0].Data.Values.Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
-        chart.ChartSeries[1].Data.Values.Should().Equal(15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4);
-        chart.ChartOptions!.ChartPalette.Should().StartWith(Dashboard.LinePalette, "jobs green, budgets blue as the line chart");
+        chart.ChartSeries[0].Data.Values.Should().Equal(15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4);
+        chart.ChartSeries[1].Data.Values.Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
+        chart.ChartOptions!.ChartPalette.Should().StartWith(Dashboard.LinePalette, "budgets blue, jobs green as the line chart");
     }
 
     [Fact]
@@ -151,9 +151,10 @@ public sealed class DashboardPageTests : IAsyncDisposable
         page.Markup.IndexOf("dashboard-monthly", StringComparison.Ordinal).Should().BeLessThan(page.Markup.IndexOf("dashboard-chart\"", StringComparison.Ordinal));
         var chart = page.FindComponents<MudChart<double>>().First(c => c.Instance.ChartType == ChartType.Line).Instance;
         chart.ChartLabels.Should().Equal(Dashboard.Months);
-        chart.ChartSeries.Select(s => s.Name).Should().Equal(Dashboard.LineSeriesNames);
-        chart.ChartSeries[1].Data.Values.Should().Equal(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
-        chart.ChartOptions!.ChartPalette[0].Should().Be("#008000", "the jobs line is green");
+        Dashboard.LineSeriesNames.Should().Equal("Orçamentos", "Obras criadas");
+        chart.ChartSeries.Select(s => s.Name).Should().Equal(["Orçamentos 66", "Obras criadas 390"], "each legend entry ends in the year's total");
+        chart.ChartSeries[0].Data.Values.Should().Equal(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
+        chart.ChartOptions!.ChartPalette.Should().StartWith(["#1e88e5", "#008000"], "the budgets line is blue, the jobs line green");
     }
 
     [Fact]
@@ -187,6 +188,62 @@ public sealed class DashboardPageTests : IAsyncDisposable
         page.FindAll("[data-testid=dashboard-line-chart]").Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task The_compare_dropdown_is_empty_at_first_and_offers_every_year_but_the_chosen_one()
+    {
+        var page = await RenderAsync("canSeeDashboard");
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-line-chart]"));
+
+        page.Find("[data-testid=dashboard-line-chart]").HasAttribute("data-compare-year").Should().BeFalse("no year to compare");
+        LineChart(page).ChartSeries.Should().HaveCount(2, "without a comparison the chart is as before");
+        LineChart(page).ChartOptions!.ChartPalette.Should().StartWith(Dashboard.LinePalette);
+        Dashboard.CompareYears(2027, 2027).Should().Equal(2026, 2025, 2024, 2023, 2022, 2021, 2020);
+        Dashboard.CompareYears(2027, 2024).Should().Equal(2027, 2026, 2025, 2023, 2022, 2021, 2020);
+        await _jobs.Received(1).MonthlyCountsAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task A_compared_year_adds_its_budgets_and_jobs_lines_with_their_totals_to_the_line_chart_only()
+    {
+        var page = await RenderAsync("canSeeDashboard");
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-line-chart]"));
+
+        var compare = page.FindComponent<MudSelect<int?>>();
+        await page.InvokeAsync(() => compare.Instance.ValueChanged.InvokeAsync(2025));
+
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-line-chart]").GetAttribute("data-compare-jobs").Should().StartWith("25,26,"));
+        await _jobs.Received(1).MonthlyCountsAsync(2025);
+        await _jobs.DidNotReceive().ClientCountsAsync(2025);
+        var chart = LineChart(page);
+        chart.ChartSeries.Select(s => s.Name).Should().Equal("Orçamentos 2027 · 66", "Obras criadas 2027 · 390", "Orçamentos 2025 · 66", "Obras criadas 2025 · 366");
+        chart.ChartSeries[3].Data.Values.Should().StartWith([25, 26]);
+        chart.ChartOptions!.ChartPalette.Should().StartWith(Dashboard.ComparePalette);
+        ClientsChart(page).ChartSeries.Should().HaveCount(2);
+
+        await page.InvokeAsync(() => compare.Instance.ValueChanged.InvokeAsync(null));
+
+        page.WaitForAssertion(() => LineChart(page).ChartSeries.Select(s => s.Name).Should().Equal("Orçamentos 66", "Obras criadas 390"));
+        LineChart(page).ChartOptions!.ChartPalette.Should().StartWith(Dashboard.LinePalette);
+    }
+
+    [Fact]
+    public async Task Choosing_the_compared_year_above_ends_the_comparison()
+    {
+        var page = await RenderAsync("canSeeDashboard");
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-line-chart]"));
+        await page.InvokeAsync(() => page.FindComponent<MudSelect<int?>>().Instance.ValueChanged.InvokeAsync(2025));
+        page.WaitForAssertion(() => LineChart(page).ChartSeries.Should().HaveCount(4));
+
+        await page.InvokeAsync(() => page.FindComponent<MudSelect<int>>().Instance.ValueChanged.InvokeAsync(2025));
+
+        page.WaitForAssertion(() => page.Find("[data-testid=dashboard-monthly]").GetAttribute("data-year").Should().Be("2025"));
+        page.WaitForAssertion(() => LineChart(page).ChartSeries.Select(s => s.Name).Should().Equal("Orçamentos 66", "Obras criadas 366"));
+        page.Find("[data-testid=dashboard-line-chart]").HasAttribute("data-compare-year").Should().BeFalse("no year to compare");
+    }
+
+    private static MudChart<double> LineChart(IRenderedComponent<Dashboard> page) =>
+        page.FindComponents<MudChart<double>>().Single(c => c.Instance.ChartType == ChartType.Line).Instance;
+
     public ValueTask DisposeAsync() => _context.DisposeAsync();
 
     [Fact]
@@ -203,6 +260,7 @@ public sealed class DashboardPageTests : IAsyncDisposable
         chart.ChartLabels.Should().Equal(Dashboard.Labels);
         chart.ChartSeries.Should().ContainSingle().Which.Data.Values.Should().Equal(1, 2, 7);
         chart.ChartOptions!.ChartPalette.Should().Equal(Dashboard.Palette);
+        page.Find("[data-testid=dashboard-chart-title]").TextContent.Should().Be("Obras validadas por teste");
     }
 
     [Fact]
