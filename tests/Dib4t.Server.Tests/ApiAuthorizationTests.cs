@@ -11,7 +11,8 @@ namespace Dib4t.Server.Tests;
 
 /// <summary>
 /// Security review (PLAN.md §10 Phase 6), "authz on every endpoint": every <c>/api</c> endpoint the app maps is in the
-/// §6 auth table below with its column (A = anonymous, T = token, S = token + <c>canSeeDefinicoes</c>), and no other
+/// §6 auth table below with its column (A = anonymous, T = token, S = token + <c>canSeeDefinicoes</c>,
+/// B = token + <c>canSeeOrcamentos</c>), and no other
 /// endpoint exists; then every T and S endpoint is called without a token, with a token that is not valid, and every
 /// S endpoint as a user without the settings role. A new endpoint fails here until it is added to the table.
 /// </summary>
@@ -32,6 +33,7 @@ public sealed class ApiAuthorizationTests(AppWithMongo app) : IClassFixture<AppW
         ["DELETE /api/account/{id}"] = 'S',
 
         ["GET /api/budget"] = 'T',
+        ["GET /api/budget/mine"] = 'B',
         ["GET /api/budget/search"] = 'T',
         ["GET /api/budget/getById/{budgetId}"] = 'T',
         ["GET /api/budget/revisions/{budgetNumber}"] = 'T',
@@ -111,6 +113,8 @@ public sealed class ApiAuthorizationTests(AppWithMongo app) : IClassFixture<AppW
 
     public static TheoryData<string> SettingsOnly => [.. Expected.Where(e => e.Value == 'S').Select(e => e.Key)];
 
+    public static TheoryData<string> BudgetsOnly => [.. Expected.Where(e => e.Value == 'B').Select(e => e.Key)];
+
     [Fact]
     public void Every_api_endpoint_has_the_auth_column_of_the_plan()
     {
@@ -150,7 +154,19 @@ public sealed class ApiAuthorizationTests(AppWithMongo app) : IClassFixture<AppW
         (answer.Status, answer.Text).Should().Be((401, AuthTexts.NoPermission));
     }
 
-    /// <summary>A, T or S from the endpoint's metadata; <c>-</c> when it has no authorization at all.</summary>
+    [Theory]
+    [MemberData(nameof(BudgetsOnly))]
+    public async Task A_budgets_endpoint_refuses_a_user_without_canSeeOrcamentos(string endpoint)
+    {
+        var (method, path) = Request(endpoint);
+        using var limited = app.CreateClient(TestUser.Limited);
+
+        var answer = await ContractHttp.SendAsync(limited, method, path, "{}", null, Cancellation);
+
+        (answer.Status, answer.Text).Should().Be((401, AuthTexts.NoPermission));
+    }
+
+    /// <summary>A, T, S or B from the endpoint's metadata; <c>-</c> when it has no authorization at all.</summary>
     private static char AuthColumn(Endpoint endpoint)
     {
         if (endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)
@@ -161,6 +177,7 @@ public sealed class ApiAuthorizationTests(AppWithMongo app) : IClassFixture<AppW
         var authorize = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>();
         return authorize.Count == 0 ? '-'
             : authorize.Any(a => a.Policy == Policies.CanSeeDefinicoes) ? 'S'
+            : authorize.Any(a => a.Policy == Policies.CanSeeOrcamentos) ? 'B'
             : authorize.All(a => a.Policy is null && a.Roles is null) ? 'T'
             : '?';
     }

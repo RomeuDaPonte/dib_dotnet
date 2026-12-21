@@ -29,7 +29,7 @@ public sealed class UatGalleryTests(E2EHarness harness) : E2ETest(harness)
         var pages = new List<GalleryPage>
         {
             new("login", "Login", "/", null),
-            new("home", "Home", "/landing/home", null),
+            new("home", "Home", "/landing/personalpage", null),
             new("dashboard", "Dashboard", "/landing/dashboard", null),
             new("budgets", "Orçamentos", "/landing/budgets", null),
             new("budget-details", "Detalhes do orçamento", $"/landing/budgets/{budgetId}", null),

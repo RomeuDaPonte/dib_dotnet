@@ -12,9 +12,9 @@ namespace Dib4t.E2E;
 public sealed class AuthTests(E2EHarness harness) : E2ETest(harness)
 {
     /// <summary>The menu entries in display order, each with the role that shows it.</summary>
-    private static readonly (string Label, string Role)[] Menu =
+    private static readonly (string Label, string? Role)[] Menu =
     [
-        ("Dashboard", "canSeeDashboard"), ("Orçamentos", "canSeeOrcamentos"), ("Obras", "canSeeObras"),
+        ("Pagina pessoal", null), ("Dashboard", "canSeeDashboard"), ("Orçamentos", "canSeeOrcamentos"), ("Obras", "canSeeObras"),
         ("Adjudicações", "canSeeAdjudicacoes"), ("Entidades", "canSeeEntidades"), ("Leituras", "canSeeLeituras"),
         ("Definições", "canSeeDefinicoes"),
     ];
@@ -33,7 +33,7 @@ public sealed class AuthTests(E2EHarness harness) : E2ETest(harness)
         var shell = await login.LoginAsync(FixtureUser, FixturePassword);
 
         (await shell.UserName.InnerTextAsync()).Should().Be(SeedUser["name"].AsString);
-        (await shell.MenuItemsAsync()).Should().Equal(Menu.Where(m => roles.Contains(m.Role)).Select(m => m.Label))
+        (await shell.MenuItemsAsync()).Should().Equal(Menu.Where(m => m.Role is null || roles.Contains(m.Role)).Select(m => m.Label))
             .And.Contain("Orçamentos").And.Contain("Definições");
         (await session.Page.EvaluateAsync<string?>("localStorage.getItem('token')")).Should().NotBeNullOrEmpty("the login is kept in localStorage (§4.6)");
         session.Errors.Should().BeEmpty();
@@ -72,7 +72,7 @@ public sealed class AuthTests(E2EHarness harness) : E2ETest(harness)
             {
                 var page = browser.Pages[0];
                 await page.GotoAsync("/");
-                await page.WaitForURLAsync("**/landing/home", new() { Timeout = 30_000 });
+                await page.WaitForURLAsync("**/landing/personalpage", new() { Timeout = 30_000 });
                 (await new NewShell(page).UserName.InnerTextAsync()).Should().Be(SeedUser["name"].AsString);
 
                 await Harness.New.RestartAsync();
@@ -107,7 +107,7 @@ public sealed class AuthTests(E2EHarness harness) : E2ETest(harness)
         (await otherTab.EvaluateAsync<string?>("localStorage.getItem('token')")).Should().BeNull();
 
         // Logged out means the landing pages send to the login page again.
-        await otherTab.GotoAsync("/landing/home");
+        await otherTab.GotoAsync("/landing/personalpage");
         await otherTab.WaitForURLAsync(Harness.New.UiBaseUrl.ToString());
     }
 

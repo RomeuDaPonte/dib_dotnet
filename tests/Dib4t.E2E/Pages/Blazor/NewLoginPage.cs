@@ -34,7 +34,7 @@ public sealed class NewLoginPage(IPage page)
     public async Task<NewShell> LoginAsync(string email, string password)
     {
         await SubmitAsync(email, password);
-        await page.WaitForURLAsync("**/landing/home");
+        await page.WaitForURLAsync("**/landing/personalpage");
         var shell = new NewShell(page);
         await shell.UserName.WaitForAsync();
         return shell;

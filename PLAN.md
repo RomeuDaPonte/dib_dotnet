@@ -383,7 +383,7 @@ The new server exposes **the same routes, payloads, JSON shape (`_id`, camelCase
 
 Errors are plain-text bodies (legacy `res.status(x).send("…")`), not ProblemDetails.
 
-Auth column: **A** = anonymous, **T** = token, **S** = token + `canSeeDefinicoes`.
+Auth column: **A** = anonymous, **T** = token, **S** = token + `canSeeDefinicoes`, **B** = token + `canSeeOrcamentos`.
 
 | Area | Method & route | Auth | Key behavior |
 |---|---|---|---|
@@ -394,6 +394,7 @@ Auth column: **A** = anonymous, **T** = token, **S** = token + `canSeeDefinicoes
 | | `GET /api/account/me` | T | **New-app only**: current user `{_id,name,email,roles,fieldOfCompetencies}` from the DB (§4.6) |
 | | `GET/PUT/DELETE /api/account/:id` | S | PUT: password re-hashed only if provided. DELETE: see defect D2 |
 | Budget | `GET /api/budget` | T | 200 latest docs sorted `budgetNumber desc, revision desc`, deduped to the latest revision per number, flattened row DTO |
+| | `GET /api/budget/mine` | B | **New-app only** ("Pagina pessoal"): the latest revision of each number when it was made by the signed-in user and its PDF is not downloaded; same row DTO |
 | | `GET /api/budget/search?q=` | T | `q` min 2; case-insensitive **regex** over number, client name, descriptive, personInCharge, madeBy name ($lookup); deduped. Invalid regex → 500 "Error performing search: …" (new app: 400, D9) |
 | | `GET /api/budget/getById/:id` | T | populated `madeBy`, `client`; the new app never sends `madeBy.password` (legacy sends the bcrypt hash in every budget answer) |
 | | `GET /api/budget/revisions/:number` | T | all revisions desc, `madeBy` populated |
@@ -481,8 +482,8 @@ Barcode-scanner page: autofocus input "N Orçamento"; Enter → full-screen dial
 ## 8. Front-end (Blazor WASM) plan
 
 ### 8.1 Routes (same paths, so bookmarks keep working)
-`/` (login) · `/landing/home` · `/landing/dashboard` · `/landing/budgets` · `/landing/budgets/{id}` · `/landing/job` · `/landing/job/{id}` · `/landing/leituras` · `/landing/jobReceivings` · `/landing/entity` · `/landing/settings`.
-Every `/landing/*` route requires auth; menu items are shown per role. *Implemented (auth step):* the landing layout guards it with `AuthorizeView` (no login → `/`), not `[Authorize]` on the pages: the server maps client pages as endpoints and would apply the attribute to the GET of the host page. `/` with an open session goes straight to `/landing/home` (legacy always shows the form), and `/landing/*` without one goes to `/` (legacy renders an empty shell).
+`/` (login) · `/landing/personalpage` · `/landing/dashboard` · `/landing/budgets` · `/landing/budgets/{id}` · `/landing/job` · `/landing/job/{id}` · `/landing/leituras` · `/landing/jobReceivings` · `/landing/entity` · `/landing/settings`.
+Every `/landing/*` route requires auth; menu items are shown per role. *Implemented (auth step):* the landing layout guards it with `AuthorizeView` (no login → `/`), not `[Authorize]` on the pages: the server maps client pages as endpoints and would apply the attribute to the GET of the host page. `/` with an open session goes straight to `/landing/personalpage` (legacy always shows the form; the legacy `/landing/home` was an empty page, replaced by "Pagina pessoal": the user's incomplete budgets, only with `canSeeOrcamentos`, and a menu entry for every user), and `/landing/*` without one goes to `/` (legacy renders an empty shell).
 
 ### 8.2 Client architecture
 - `AuthenticationStateProvider` reads the JWT from **`localStorage["token"]`** (legacy: `sessionStorage`; changed so the login is never lost, §4.6), decodes the claims for the UI (name, roles, fieldOfCompetencies), and syncs logout across tabs.

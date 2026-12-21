@@ -41,7 +41,7 @@ public sealed class LoginAndLandingTests
     }
 
     [Fact]
-    public async Task A_successful_login_goes_to_the_landing_home()
+    public async Task A_successful_login_goes_to_personal_page()
     {
         await using var context = new ClientTestContext();
         context.Account.LoginAsync("ana.admin@dib4t.local", "char-test-1").Returns(ApiResult.Success(ClientTestContext.Token("Ana")));
@@ -51,7 +51,7 @@ public sealed class LoginAndLandingTests
         await page.Find("#password").InputAsync(new() { Value = "char-test-1" });
         await page.Find("form").SubmitAsync();
 
-        page.WaitForAssertion(() => context.Services.GetRequiredService<NavigationManager>().Uri.Should().Be("http://localhost/landing/home"));
+        page.WaitForAssertion(() => context.Services.GetRequiredService<NavigationManager>().Uri.Should().Be("http://localhost/landing/personalpage"));
     }
 
     [Fact]
@@ -94,14 +94,14 @@ public sealed class LoginAndLandingTests
 
         RenderLogin(context);
 
-        context.Services.GetRequiredService<NavigationManager>().Uri.Should().Be("http://localhost/landing/home");
+        context.Services.GetRequiredService<NavigationManager>().Uri.Should().Be("http://localhost/landing/personalpage");
     }
 
     [Fact]
     public async Task Landing_without_a_login_goes_to_the_login_page()
     {
         await using var context = new ClientTestContext();
-        context.Services.GetRequiredService<NavigationManager>().NavigateTo("landing/home");
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("landing/personalpage");
 
         RenderLanding(context);
 
@@ -112,13 +112,17 @@ public sealed class LoginAndLandingTests
     public async Task Landing_shows_the_name_the_menu_of_the_roles_and_logs_out()
     {
         await using var context = new ClientTestContext(ClientTestContext.Token("Ana Administradora", "canSeeObras", null, "canSeeDefinicoes"));
+        var budgets = Substitute.For<IBudgetApi>();
+        context.Services.AddSingleton(budgets);
         var navigation = context.Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("landing/home");
+        navigation.NavigateTo("landing/personalpage");
         var landing = RenderLanding(context);
 
         landing.WaitForAssertion(() => landing.Find("header h1").TextContent.Should().Be("Ana Administradora"));
-        landing.FindAll("nav a").Select(a => a.TextContent).Should().Equal("Obras", "Definições");
-        landing.Markup.Should().Contain("Home component");
+        landing.FindAll("nav a").Select(a => a.TextContent).Should().Equal("Pagina pessoal", "Obras", "Definições");
+        landing.FindAll("table").Should().BeEmpty("without canSeeOrcamentos the personal page shows no budgets");
+        await budgets.DidNotReceiveWithAnyArgs().ListMineAsync();
+        await budgets.DidNotReceiveWithAnyArgs().ListAsync();
 
         await landing.Find("button[aria-label=Sair]").ClickAsync(new());
 
@@ -164,7 +168,7 @@ public sealed class LoginAndLandingTests
                 child.OpenComponent<LandingLayout>(1);
                 child.AddComponentParameter(2, nameof(LayoutComponentBase.Body), (RenderFragment)(body =>
                 {
-                    body.OpenComponent<Home>(0);
+                    body.OpenComponent<PersonalPage>(0);
                     body.CloseComponent();
                 }));
                 child.CloseComponent();

@@ -18,12 +18,12 @@ public sealed class LandingLayoutTests
 
         var shell = RenderShell(context);
 
-        shell.WaitForAssertion(() => shell.FindAll("nav[aria-label=Menu] a").Should().HaveCount(3));
+        shell.WaitForAssertion(() => shell.FindAll("nav[aria-label=Menu] a").Should().HaveCount(4));
         var links = shell.FindAll("nav[aria-label=Menu] a");
         links.Select(a => (a.TextContent, a.GetAttribute("href"))).Should().Equal(
-            ("Dashboard", "landing/dashboard"), ("Obras", "landing/job"), ("Definições", "landing/settings"));
+            ("Pagina pessoal", "landing/personalpage"), ("Dashboard", "landing/dashboard"), ("Obras", "landing/job"), ("Definições", "landing/settings"));
         links.Select(a => a.QuerySelector("svg path:last-child")!.GetAttribute("d")).Should().Equal(
-            new[] { Icons.Material.Filled.ShowChart, Icons.Material.Filled.Build, Icons.Material.Filled.Settings }
+            new[] { Icons.Material.Filled.Person, Icons.Material.Filled.ShowChart, Icons.Material.Filled.Build, Icons.Material.Filled.Settings }
                 .Select(LastPath));
     }
 
@@ -31,6 +31,7 @@ public sealed class LandingLayoutTests
     public void Every_menu_item_has_its_icon()
     {
         MenuItems.All.Select(item => (item.Label, item.Icon)).Should().Equal(
+            ("Pagina pessoal", Icons.Material.Filled.Person),
             ("Dashboard", Icons.Material.Filled.ShowChart),
             ("Orçamentos", Icons.Material.TwoTone.Description),
             ("Obras", Icons.Material.Filled.Build),
@@ -119,7 +120,7 @@ public sealed class LandingLayoutTests
         return icon[start..icon.IndexOf('"', start)];
     }
 
-    /// <summary>MainLayout (theme provider) → LandingLayout → Home, as the router nests them.</summary>
+    /// <summary>MainLayout (theme provider) → LandingLayout → PersonalPage, as the router nests them.</summary>
     private static IRenderedComponent<IComponent> RenderShell(ClientTestContext context) =>
         context.Render(builder =>
         {
@@ -132,7 +133,7 @@ public sealed class LandingLayoutTests
                     main.OpenComponent<LandingLayout>(0);
                     main.AddComponentParameter(1, nameof(LayoutComponentBase.Body), (RenderFragment)(body =>
                     {
-                        body.OpenComponent<Home>(0);
+                        body.OpenComponent<PersonalPage>(0);
                         body.CloseComponent();
                     }));
                     main.CloseComponent();

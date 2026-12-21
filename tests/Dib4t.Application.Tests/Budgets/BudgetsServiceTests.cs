@@ -346,6 +346,25 @@ public sealed class BudgetsServiceTests
     }
 
     [Fact]
+    public async Task My_incomplete_budgets_are_latest_revisions_made_by_me_without_the_pdf()
+    {
+        const string Me = "5f1e9a2b3c4d5e6f70810001";
+        IReadOnlyList<BudgetRow> rows =
+        [
+            new(Stored() with { Id = "mine-latest", BudgetNumber = "26-0004", MadeById = Me, WasPdfDownloaded = false }, "C", "A"),
+            new(Stored() with { Id = "others-latest", BudgetNumber = "26-0003", Revision = 1, MadeById = "5f1e9a2b3c4d5e6f70810002", WasPdfDownloaded = false }, "C", "B"),
+            new(Stored() with { Id = "mine-older", BudgetNumber = "26-0003", MadeById = Me, WasPdfDownloaded = false }, "C", "A"),
+            new(Stored() with { Id = "mine-complete", BudgetNumber = "26-0002", Revision = 1, MadeById = Me, WasPdfDownloaded = true }, "C", "A"),
+            new(Stored() with { Id = "mine-old-incomplete", BudgetNumber = "26-0002", MadeById = Me, WasPdfDownloaded = false }, "C", "A"),
+        ];
+        _budgets.ListIncompleteNumbersOfAuthorAsync(Me, Arg.Any<CancellationToken>()).Returns(rows);
+
+        var mine = await Service.ListMyIncompleteAsync(Me, Cancellation);
+
+        mine.Select(r => r.Budget.Id).Should().Equal("mine-latest");
+    }
+
+    [Fact]
     public async Task Search_refusals_are_400_with_the_reason_d9()
     {
         _budgets.SearchAsync("((", Arg.Any<CancellationToken>()).Returns(((IReadOnlyList<BudgetRow>?)null, "Regular expression is invalid: missing closing parenthesis"));

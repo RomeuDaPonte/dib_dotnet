@@ -1,6 +1,7 @@
 using Dib4t.Application.Budgets;
 using Dib4t.Contracts.Budgets;
 using Dib4t.Domain.Budgets;
+using Dib4t.Server.Auth;
 using Dib4t.Server.Http;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,12 @@ public sealed class BudgetController(BudgetsService budgets, BudgetPdfService pd
     [HttpGet("")]
     public async Task<IActionResult> List(CancellationToken cancellationToken) =>
         Ok((await budgets.ListAsync(cancellationToken)).Select(ToResponse));
+
+    /// <summary>Not in legacy: the signed-in user's incomplete budgets (latest revisions), only for <c>canSeeOrcamentos</c>.</summary>
+    [HttpGet("mine")]
+    [Authorize(Policy = Policies.CanSeeOrcamentos)]
+    public async Task<IActionResult> Mine(CancellationToken cancellationToken) =>
+        Ok((await budgets.ListMyIncompleteAsync(User.GetUserId()!, cancellationToken)).Select(ToResponse));
 
     [HttpGet("search")]
     public async Task<IActionResult> Search(CancellationToken cancellationToken) =>

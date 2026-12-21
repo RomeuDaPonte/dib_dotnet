@@ -269,6 +269,26 @@ public sealed class BudgetsPageTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Personal_page_lists_only_my_incomplete_budgets_without_search_or_new_and_drops_a_downloaded_one()
+    {
+        _budgets.ListMineAsync().Returns(ApiResult.Success<IReadOnlyList<BudgetListItemResponse>>(
+            [Row("b3", "26-0003", "Metalúrgica do Ave", complete: true), Row("b1", "26-0001", "Metalúrgica do Ave")]));
+        _budgets.GetPdfAsync("b3").Returns(ApiResult.Success("JVBERi0xLjM="));
+        await _context.Session.GetAuthenticationStateAsync();
+        var page = Render<Dib4t.Client.Pages.Landing.PersonalPage>();
+        var table = page.FindComponent<BudgetsTable>();
+
+        table.WaitForAssertion(() => table.FindAll("td.budgets-number").Select(td => td.TextContent).Should().Equal("26-0003", "26-0001"));
+        await _budgets.DidNotReceive().ListAsync();
+        table.FindAll("#budgets-filter").Should().BeEmpty();
+        table.Markup.Should().NotContain("Novo orçamento");
+
+        await MenuAsync(table, "Opções de 26-0003 R0", "Obter pdf");
+
+        table.WaitForAssertion(() => table.FindAll("td.budgets-number").Select(td => td.TextContent).Should().Equal("26-0001"));
+    }
+
+    [Fact]
     public async Task Obter_pdf_is_offered_only_for_a_complete_budget_and_a_refused_PDF_saves_nothing()
     {
         _budgets.GetPdfAsync("b3").Returns(ApiResult.Failure<string>(HttpStatusCode.BadRequest, "Orçamento não existe"));

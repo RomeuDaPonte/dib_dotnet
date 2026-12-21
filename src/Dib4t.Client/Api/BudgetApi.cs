@@ -9,6 +9,9 @@ public interface IBudgetApi
     /// <summary><c>GET /api/budget</c>: the latest revision of each number.</summary>
     Task<ApiResult<IReadOnlyList<BudgetListItemResponse>>> ListAsync();
 
+    /// <summary><c>GET /api/budget/mine</c>: the signed-in user's incomplete budgets (latest revisions).</summary>
+    Task<ApiResult<IReadOnlyList<BudgetListItemResponse>>> ListMineAsync();
+
     /// <summary><c>GET /api/budget/search?q=</c> (the text is a regular expression, as legacy).</summary>
     Task<ApiResult<IReadOnlyList<BudgetListItemResponse>>> SearchAsync(string text);
 
@@ -48,6 +51,9 @@ public sealed class BudgetApi(HttpClient http) : IBudgetApi
 
     public Task<ApiResult<IReadOnlyList<BudgetListItemResponse>>> ListAsync() =>
         ApiCalls.SendAsync<IReadOnlyList<BudgetListItemResponse>>(http, HttpMethod.Get, Root + "/");
+
+    public Task<ApiResult<IReadOnlyList<BudgetListItemResponse>>> ListMineAsync() =>
+        ApiCalls.SendAsync<IReadOnlyList<BudgetListItemResponse>>(http, HttpMethod.Get, Root + "/mine");
 
     public Task<ApiResult<IReadOnlyList<BudgetListItemResponse>>> SearchAsync(string text) =>
         ApiCalls.SendAsync<IReadOnlyList<BudgetListItemResponse>>(http, HttpMethod.Get, Root + "/search?q=" + Uri.EscapeDataString(text));

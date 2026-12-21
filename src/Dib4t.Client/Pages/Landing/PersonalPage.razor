@@ -1,0 +1,12 @@
+@page "/landing/personalpage"
+@layout LandingLayout
+@inject AuthSession Session
+
+<PageTitle>Dib4t</PageTitle>
+
+@* The landing page after login (legacy components/home.jsx, "Home component", was empty): the signed-in user's
+   incomplete budgets. A user who cannot see budgets gets no table, and the list is never asked for. *@
+@if (Session.User?.HasRole(RoleNames.CanSeeOrcamentos) == true)
+{
+    <BudgetsTable MineOnly="true" />
+}

@@ -14,6 +14,7 @@ public static class MenuItems
 
     public static IReadOnlyList<MenuItem> All { get; } =
     [
+        new("Pagina pessoal", "landing/personalpage", null, Icons.Material.Filled.Person),
         new("Dashboard", "landing/dashboard", RoleNames.CanSeeDashboard, Icons.Material.Filled.ShowChart),
         new("Orçamentos", "landing/budgets", RoleNames.CanSeeOrcamentos, Icons.Material.TwoTone.Description),
         new("Obras", "landing/job", RoleNames.CanSeeObras, Icons.Material.Filled.Build),
@@ -24,8 +25,11 @@ public static class MenuItems
     ];
 
     public static IEnumerable<MenuItem> For(IReadOnlyCollection<string> roles) =>
-        All.Where(item => roles.Contains(item.Role, StringComparer.Ordinal));
+        All.Where(item => item.Role is null || roles.Contains(item.Role, StringComparer.Ordinal));
 }
 
-/// <summary>A menu entry; <c>Icon</c> is the legacy <c>@mui/icons-material</c> icon (same Material icon set).</summary>
-public sealed record MenuItem(string Label, string Path, string Role, string Icon);
+/// <summary>
+/// A menu entry; <c>Icon</c> is the legacy <c>@mui/icons-material</c> icon (same Material icon set). A <c>null</c>
+/// <c>Role</c> is shown to every signed-in user.
+/// </summary>
+public sealed record MenuItem(string Label, string Path, string? Role, string Icon);

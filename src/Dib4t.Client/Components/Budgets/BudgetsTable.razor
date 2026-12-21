@@ -13,12 +13,15 @@
    (red arrow when revision > 0), copy path, edit, the options menu, the "contem obra" icon, pager 5/10/25 (25),
    dense switch (on). The table scrolls inside its own container (§8.4 rule 5). *@
 @* The head card, like the entities toolbar: "Filtrar" top left, "Novo orçamento" in the center. *@
-<MudPaper Elevation="1" Class="settings-toolbar budgets-new">
-    <MudTextField T="string" Value="_search" ValueChanged="SearchChanged" Immediate="true" Label="Filtrar" InputId="budgets-filter" OnKeyDown="SearchKeyDown"
-                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Normal" Class="settings-filter" />
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.TwoTone.Description" Size="Size.Large" OnClick="OpenNew"
-               Class="budgets-new-button">Novo orçamento</MudButton>
-</MudPaper>
+@if (!MineOnly)
+{
+    <MudPaper Elevation="1" Class="settings-toolbar budgets-new">
+        <MudTextField T="string" Value="_search" ValueChanged="SearchChanged" Immediate="true" Label="Filtrar" InputId="budgets-filter" OnKeyDown="SearchKeyDown"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Normal" Class="settings-filter" />
+        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.TwoTone.Description" Size="Size.Large" OnClick="OpenNew"
+                   Class="budgets-new-button">Novo orçamento</MudButton>
+    </MudPaper>
+}
 
 <MudPaper Elevation="1" Class="settings budgets">
     @* Loading (first load or a server search): a bar over the table, in a slot of fixed height so the rows never jump;
@@ -159,6 +162,13 @@
     private JobForm? _jobForm;
     private string? _printBudgetId;
 
+    /// <summary>
+    /// "Pagina pessoal": only the signed-in user's incomplete budgets (<c>GET /api/budget/mine</c>), without the search box
+    /// and "Novo orçamento"; a budget whose PDF is downloaded leaves the list.
+    /// </summary>
+    [Parameter]
+    public bool MineOnly { get; set; }
+
     /// <summary>The browser's zone (legacy <c>toLocaleDateString</c>); tests set it.</summary>
     [Parameter]
     public TimeZoneInfo Zone { get; set; } = TimeZoneInfo.Local;
@@ -170,7 +180,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var result = await BudgetApi.ListAsync();
+        var result = MineOnly ? await BudgetApi.ListMineAsync() : await BudgetApi.ListAsync();
         if (result.IsSuccess)
         {
             _persisted = [.. result.Value!];
@@ -383,8 +393,8 @@
             return;
         }
 
-        _rows = BudgetList.WithPdfDownloaded(_rows, row.Id);
-        _persisted = BudgetList.WithPdfDownloaded(_persisted, row.Id);
+        _rows = MineOnly ? [.. _rows.Where(r => r.Id != row.Id)] : BudgetList.WithPdfDownloaded(_rows, row.Id);
+        _persisted = MineOnly ? [.. _persisted.Where(r => r.Id != row.Id)] : BudgetList.WithPdfDownloaded(_persisted, row.Id);
         foreach (var (number, revisions) in _revisions.ToList())
         {
             _revisions[number] = [.. revisions.Select(r => r.Id == row.Id ? r with { WasPdfDownloaded = true } : r)];

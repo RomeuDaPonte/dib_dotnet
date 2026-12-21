@@ -48,7 +48,10 @@ public static partial class AuthSetup
             .SetDefaultPolicy(new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build())
             .AddPolicy(Policies.CanSeeDefinicoes, policy => policy
                 .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
-                .RequireRole(RoleNames.CanSeeDefinicoes));
+                .RequireRole(RoleNames.CanSeeDefinicoes))
+            .AddPolicy(Policies.CanSeeOrcamentos, policy => policy
+                .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+                .RequireRole(RoleNames.CanSeeOrcamentos));
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, LegacyAuthorizationResultHandler>();
         return services;
     }

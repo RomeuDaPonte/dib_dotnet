@@ -37,7 +37,7 @@ public sealed class NewShell(IPage page)
         "d => d.classList.contains('mud-drawer-temporary') && d.classList.contains('mud-drawer--closed') ? 0 : d.getBoundingClientRect().width");
 
     /// <summary>Opens <paramref name="path"/> of a signed-in session and waits for the shell.</summary>
-    public static async Task<NewShell> OpenAsync(IPage page, string path = "/landing/home")
+    public static async Task<NewShell> OpenAsync(IPage page, string path = "/landing/personalpage")
     {
         await page.GotoAsync(path);
         var shell = new NewShell(page);

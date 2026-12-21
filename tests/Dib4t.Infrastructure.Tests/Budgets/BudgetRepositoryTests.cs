@@ -191,6 +191,28 @@ public sealed class BudgetRepositoryTests(MongoFixture mongo) : IClassFixture<Mo
     }
 
     [Fact]
+    public async Task The_numbers_with_an_incomplete_budget_of_an_author_come_with_all_their_revisions()
+    {
+        var database = Database();
+        await SeedAsync(database);
+        var budgets = Raw(database, MongoCollectionNames.Budgets);
+        await budgets.UpdateOneAsync(new BsonDocument("budgetNumber", "26-0002"), new BsonDocument("$set", new BsonDocument("wasPdfDownloaded", true)),
+            cancellationToken: Cancellation);
+        var repository = new MongoBudgetRepository(database);
+
+        var ana = await repository.ListIncompleteNumbersOfAuthorAsync(UserId, Cancellation);
+        var bruno = await repository.ListIncompleteNumbersOfAuthorAsync(User2Id, Cancellation);
+
+        ana.Select(r => $"{r.Budget.BudgetNumber} R{r.Budget.Revision}").Should().Equal(["26-0004 R0", "26-0001 R0", "25-0100 R1", "25-0100 R0"],
+            "26-0002's only budget has its PDF; a missing flag counts as not downloaded");
+        ana[1].ClientName.Should().Be("Metalúrgica do Ave");
+        ana[1].MadeByName.Should().Be("Ana Administradora");
+        bruno.Select(r => $"{r.Budget.BudgetNumber} R{r.Budget.Revision}").Should().Equal("26-0003 R1", "26-0003 R0");
+        (await repository.ListIncompleteNumbersOfAuthorAsync(ObjectId.GenerateNewId().ToString(), Cancellation)).Should().BeEmpty();
+        (await repository.ListIncompleteNumbersOfAuthorAsync("not-an-id", Cancellation)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Lists_counts_revisions_and_authors_read_as_expected()
     {
         var database = Database();

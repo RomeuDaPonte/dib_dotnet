@@ -10,4 +10,7 @@ public static class Policies
 {
     /// <summary>The user's current roles include <see cref="RoleNames.CanSeeDefinicoes"/>.</summary>
     public const string CanSeeDefinicoes = "CanSeeDefinicoes";
+
+    /// <summary>The user's current roles include <see cref="RoleNames.CanSeeOrcamentos"/>.</summary>
+    public const string CanSeeOrcamentos = "CanSeeOrcamentos";
 }

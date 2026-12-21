@@ -47,8 +47,8 @@ public sealed class SessionUserAndFormTests
     public void Menu_follows_the_roles_in_order()
     {
         MenuItems.For(["canSeeDefinicoes", "canSeeObras", "canSeeAdjudicacoes", "canSeeHistorico"]).Select(i => i.Label)
-            .Should().Equal("Obras", "Adjudicações", "Definições");
+            .Should().Equal("Pagina pessoal", "Obras", "Adjudicações", "Definições");
         MenuItems.All.Select(i => i.Path).Should().Equal(
-            "landing/dashboard", "landing/budgets", "landing/job", "landing/jobReceivings", "landing/entity", "landing/leituras", "landing/settings");
+            "landing/personalpage", "landing/dashboard", "landing/budgets", "landing/job", "landing/jobReceivings", "landing/entity", "landing/leituras", "landing/settings");
     }
 }

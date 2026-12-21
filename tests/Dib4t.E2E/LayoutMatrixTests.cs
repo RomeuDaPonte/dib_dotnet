@@ -30,7 +30,7 @@ public sealed class LayoutMatrixTests(E2EHarness harness) : E2ETest(harness)
             ("password", page.Locator("#password")),
             ("Submit", page.GetByRole(AriaRole.Button, new() { Name = "Submit" })),
         ]),
-        new("home", "/landing/home", SignedIn: true, Ready: "header h1", page =>
+        new("home", "/landing/personalpage", SignedIn: true, Ready: "header h1", page =>
         [
             ("Tema claro", page.GetByRole(AriaRole.Switch, new() { Name = "Tema claro" })),
             // Overlay/mini drawer closed: the menu button; open drawer: logout (§8.4 rule 4).

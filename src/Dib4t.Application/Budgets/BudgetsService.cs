@@ -40,6 +40,16 @@ public sealed partial class BudgetsService(
         LatestRevisions(await budgets.ListNewestAsync(ListLimit, cancellationToken));
 
     /// <summary>
+    /// <c>GET /mine</c> (not in legacy; the "Pagina pessoal" landing page): the latest revision of each number, when that
+    /// revision was made by <paramref name="userId"/> and is incomplete (its PDF not downloaded since the last change).
+    /// </summary>
+    public async Task<IReadOnlyList<BudgetRow>> ListMyIncompleteAsync(string userId, CancellationToken cancellationToken) =>
+    [
+        .. LatestRevisions(await budgets.ListIncompleteNumbersOfAuthorAsync(userId, cancellationToken))
+            .Where(row => row.Budget.MadeById == userId && !row.Budget.WasPdfDownloaded),
+    ];
+
+    /// <summary>
     /// <c>GET /search?q=</c>: Joi (400) → the text as a case-insensitive regular expression over number, client,
     /// descriptive, person in charge and author (D9: a pattern that cannot be used is a 400 "Error performing
     /// search: …"; legacy 500) → the latest matching revision of each number.

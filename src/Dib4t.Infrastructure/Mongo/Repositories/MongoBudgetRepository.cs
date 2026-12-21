@@ -44,6 +44,33 @@ internal sealed class MongoBudgetRepository(IMongoDatabase database) : IBudgetRe
     public async Task<IReadOnlyList<BudgetRow>> ListNewestAsync(int limit, CancellationToken cancellationToken)
     {
         var documents = await _budgets.Find(FilterDefinition<BudgetDocument>.Empty).Sort(NewestFirst).Limit(limit).ToListAsync(cancellationToken);
+        return await RowsAsync(documents, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<BudgetRow>> ListIncompleteNumbersOfAuthorAsync(string userId, CancellationToken cancellationToken)
+    {
+        if (!ObjectId.TryParse(userId, out var author))
+        {
+            return [];
+        }
+
+        // Only a number with an incomplete document of this author can have one as its latest revision.
+        var filter = Builders<BudgetDocument>.Filter;
+        var numbers = await (await _budgets.DistinctAsync(b => b.BudgetNumber,
+            filter.Eq(b => b.MadeBy, author) & filter.Ne(b => b.WasPdfDownloaded, true), cancellationToken: cancellationToken))
+            .ToListAsync(cancellationToken);
+        if (numbers.Count == 0)
+        {
+            return [];
+        }
+
+        var documents = await _budgets.Find(filter.In(b => b.BudgetNumber, numbers)).Sort(NewestFirst).ToListAsync(cancellationToken);
+        return await RowsAsync(documents, cancellationToken);
+    }
+
+    /// <summary>The rows of these documents, with the client's and the author's names.</summary>
+    private async Task<IReadOnlyList<BudgetRow>> RowsAsync(List<BudgetDocument> documents, CancellationToken cancellationToken)
+    {
         var clients = await NamesAsync(_entities, documents.Select(d => d.Client), cancellationToken);
         var authors = await NamesAsync(database.GetCollection<BsonDocument>(MongoCollectionNames.Users), documents.Select(d => d.MadeBy), cancellationToken);
         return

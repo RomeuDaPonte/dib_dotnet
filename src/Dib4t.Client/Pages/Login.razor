@@ -44,7 +44,7 @@
         // The login is never lost (§4.6): an open session goes straight to the app.
         if (AuthenticationState is not null && (await AuthenticationState).User.Identity?.IsAuthenticated == true)
         {
-            Navigation.NavigateTo("landing/home", replace: true);
+            Navigation.NavigateTo("landing/personalpage", replace: true);
         }
     }
 
@@ -71,7 +71,7 @@
             var result = await Session.LoginAsync(_form.Email ?? string.Empty, _form.Password ?? string.Empty);
             if (result.IsSuccess)
             {
-                Navigation.NavigateTo("landing/home");
+                Navigation.NavigateTo("landing/personalpage");
             }
             else if (!result.IsUnexpected)
             {

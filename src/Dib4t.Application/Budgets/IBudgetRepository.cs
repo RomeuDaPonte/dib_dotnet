@@ -13,6 +13,13 @@ public interface IBudgetRepository
     Task<IReadOnlyList<BudgetRow>> ListNewestAsync(int limit, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Every document (all revisions, sorted like <see cref="ListNewestAsync"/>, with the names) of the budget numbers
+    /// that have an incomplete document (<c>wasPdfDownloaded</c> not set) made by <paramref name="userId"/>; <c>[]</c>
+    /// for an id that is not an <c>ObjectId</c>.
+    /// </summary>
+    Task<IReadOnlyList<BudgetRow>> ListIncompleteNumbersOfAuthorAsync(string userId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Legacy <c>searchBudgets</c> before its dedupe: the budgets whose number, client name, descriptive, person in
     /// charge or author name matches <paramref name="pattern"/> (a regular expression, case-insensitive, evaluated by
     /// MongoDB; budgets whose client or author no longer exists are left out, as legacy's <c>$unwind</c> does),
