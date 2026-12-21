@@ -194,6 +194,16 @@ public sealed class SettingsTabsTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Info_puts_the_legacy_lines_and_the_change_log_in_separate_cards()
+    {
+        var tab = Render<InfoTab>();
+
+        tab.Find(".settings-info").QuerySelectorAll(".settings-info-line").Should().HaveCount(5);
+        tab.Find(".settings-info").QuerySelectorAll(".settings-release-notes").Should().BeEmpty();
+        tab.Find(".settings-release-log").QuerySelectorAll(".settings-release-notes").Should().HaveCount(InfoTab.Releases.Count);
+    }
+
+    [Fact]
     public void Info_shows_the_date_and_changes_of_each_version_newest_first()
     {
         var tab = Render<InfoTab>();

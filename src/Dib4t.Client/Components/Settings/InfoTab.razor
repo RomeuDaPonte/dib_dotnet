@@ -1,7 +1,8 @@
 @* Legacy settings/legalInfo.jsx; the version comes from the assembly (ADR-0003; legacy shows 0.9.1).
    Below it, the notes of each version, newest first: with every release, add an entry at the top of Releases
-   (version, date and changes, in Portuguese). *@
-<div class="settings-info">
+   (version, date and changes, in Portuguese). Two cards in the cardless tab panel (.page-stack, 1rem apart), like
+   M/Pagamento: the legacy lines head the change log, which spans the full width. *@
+<MudPaper Elevation="1" Class="settings-panel settings-info">
     <p class="settings-info-line">Webapp ERP</p>
     <MudDivider />
     <p class="settings-info-line">Software ID: 69988ec8-c573-4799-bafc-0b6d30340961</p>
@@ -9,7 +10,8 @@
     <MudDivider />
     <p class="settings-info-line">Este software foi totalmente desenvolvido pela DIB4T,LDA para uso interno.</p>
     <p class="settings-info-line">2018, DIB4T</p>
-    <MudDivider />
+</MudPaper>
+<MudPaper Elevation="1" Class="settings-panel settings-release-log">
     @for (var i = 0; i < Releases.Count; i++)
     {
         var release = Releases[i];
@@ -24,7 +26,7 @@
             </ul>
         </section>
     }
-</div>
+</MudPaper>
 
 @code {
     /// <summary>The app version (ADR-0003: exactly the <c>Version</c> of Directory.Build.props, no commit suffix).</summary>
