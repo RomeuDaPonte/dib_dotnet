@@ -40,6 +40,17 @@
     /// <summary>The notes of every version, newest first; the first is <see cref="Version"/>.</summary>
     public static IReadOnlyList<Release> Releases { get; } =
     [
+        new("1.1.1", "22/12/2026",
+        [
+            "Área pessoal: nova página, aberta ao entrar na aplicação e disponível no menu, com os seus orçamentos incompletos (os que ainda não têm o PDF descarregado).",
+            "Dashboard: o gráfico por mês chama-se agora \"Evolução Comercial\", mostra os totais do ano na legenda e permite comparar com outro ano.",
+            "Dashboard: os orçamentos aparecem sempre a azul e antes das obras, a verde; os gráficos do ano ficam alinhados e a legenda deixa de sair do cartão no Firefox.",
+            "Dashboard: o gráfico das obras para faturação chama-se agora \"Análise de Custos\", e o gráfico circular tem o título \"Obras validadas por teste\".",
+            "Orçamentos: a lista pode mostrar 25, 50 ou 100 linhas por página (antes 5, 10 ou 25).",
+            "Detalhes do orçamento: ao concluir um orçamento cujo PDF já tinha sido descarregado, este deixa de aparecer como descarregado; volta a ficar bloqueado quando o novo PDF é descarregado.",
+            "Obras: corrigido o alinhamento da coluna \"Finalizar até\" na lista.",
+            "Definições → Info: os dados da aplicação e as novidades das versões aparecem em cartões separados.",
+        ]),
         new("1.1.0", "17/12/2026",
         [
             "Dashboard: novo gráfico por mês, com as obras criadas e os novos orçamentos de cada mês do ano escolhido.",
