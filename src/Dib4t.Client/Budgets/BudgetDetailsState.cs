@@ -201,7 +201,11 @@ public sealed class BudgetDetailsState(
 
     public Task DescriptionBlurAsync() => PatchOnBlurAsync(BudgetFields.Description, Description);
 
-    /// <summary>"Concluir": <c>complete = true</c>; the page keeps its PDF flag (legacy merges only <c>complete</c>).</summary>
+    /// <summary>
+    /// "Concluir": <c>complete = true</c>. The page takes both flags from the saved budget: the patch also resets
+    /// <c>wasPdfDownloaded</c> on the server, so a budget whose PDF was downloaded before is not shown as downloaded
+    /// (legacy merged only <c>complete</c> and kept the stale PDF flag).
+    /// </summary>
     public Task CompleteAsync()
     {
         if (Refused())
@@ -218,7 +222,7 @@ public sealed class BudgetDetailsState(
                 return;
             }
 
-            SetFlags(completed.Value!.Complete, Budget.WasPdfDownloaded);
+            SetFlags(completed.Value!.Complete, completed.Value.WasPdfDownloaded);
             snackbar.Add(CompletedMessage, Severity.Success);
         });
     }

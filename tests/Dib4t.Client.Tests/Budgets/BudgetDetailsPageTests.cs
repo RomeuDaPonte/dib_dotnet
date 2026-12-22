@@ -322,6 +322,24 @@ public sealed class BudgetDetailsPageTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Concluir_takes_the_servers_reset_PDF_flag_so_a_new_download_locks_the_page_again()
+    {
+        _budgets.GetAsync(BudgetId).Returns(ApiResult.Success(Budget() with { Complete = true, WasPdfDownloaded = true }));
+        _budgets.GetPdfAsync(BudgetId).Returns(ApiResult.Success("JVBERi0xLjM="));
+        var page = await RenderAsync();
+        await page.Find("button[aria-label='Desbloquear']").ClickAsync(new MouseEventArgs());
+        await page.Find("button[aria-label='Alternar']").ClickAsync(new MouseEventArgs());
+
+        // The server's patch resets wasPdfDownloaded: the page must not keep showing the PDF as downloaded.
+        await page.Find("button.budget-complete").ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => page.Find("button[aria-label='Bloquear']").Should().NotBeNull("complete, PDF not downloaded: editable"));
+
+        await page.Find("button[aria-label='Download pdf']").ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() => page.Find("button[aria-label='Desbloquear']").Should().NotBeNull("complete and PDF downloaded again: locked"));
+    }
+
+    [Fact]
     public async Task A_refused_PDF_shows_the_server_text_and_keeps_the_page_as_it_was()
     {
         _budgets.GetAsync(BudgetId).Returns(ApiResult.Success(Budget() with { Complete = true }));
