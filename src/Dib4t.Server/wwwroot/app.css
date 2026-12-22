@@ -1831,9 +1831,11 @@ body {
   white-space: nowrap;
 }
 
-.jobs-due {
-  display: flex;
+/* The flex box sits inside the cell: a flex <td> leaves the table layout (its own height, border and alignment). */
+.jobs-due-content {
+  display: inline-flex;
   align-items: center;
+  vertical-align: middle;
 }
 
 .jobs-due-input {

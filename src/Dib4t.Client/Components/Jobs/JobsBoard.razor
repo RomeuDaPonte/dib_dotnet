@@ -33,19 +33,21 @@
                 <MudTd DataLabel="Data de inicio">@JobBoard.Date(context.StartDate, Zone)</MudTd>
                 <MudTd DataLabel="Finalizar até" Class="jobs-due">
                     @{ var countdown = context.DueDate is { } due ? JobBoard.Countdown(JobBoard.DaysLeft(due, Time.GetUtcNow(), Zone)) : (JobIcons.Late, "job-countdown-red"); }
-                    <MudIcon Icon="@countdown.Item1" Class="@(JobBoard.HidesCountdown(context.State) ? "job-countdown-hidden" : countdown.Item2)"
-                             aria-hidden="true" />
-                    <input type="date" class="jobs-due-input" value="@JobBoard.DateInput(context.DueDate)" aria-label="@($"Finalizar até de {context.BudgetNumber}")"
-                           @onchange="e => DueDateChangedAsync(context, e.Value as string)" />
-                    <span class="jobs-priority">
-                        @if (JobBoard.ShowsPriority(context.State) && context.Priority == JobPriorities.High)
-                        {
-                            <MudTooltip Text="Prioritário"><MudIcon Icon="@JobIcons.PriorityHigh" Class="jobs-priority-high" aria-label="Prioritário" /></MudTooltip>
-                        }
-                        else if (JobBoard.ShowsPriority(context.State) && context.Priority == JobPriorities.Low)
-                        {
-                            <MudTooltip Text="Não Prioritário"><MudIcon Icon="@JobIcons.PriorityLow" Class="jobs-priority-low" aria-label="Não Prioritário" /></MudTooltip>
-                        }
+                    <span class="jobs-due-content">
+                        <MudIcon Icon="@countdown.Item1" Class="@(JobBoard.HidesCountdown(context.State) ? "job-countdown-hidden" : countdown.Item2)"
+                                 aria-hidden="true" />
+                        <input type="date" class="jobs-due-input" value="@JobBoard.DateInput(context.DueDate)" aria-label="@($"Finalizar até de {context.BudgetNumber}")"
+                               @onchange="e => DueDateChangedAsync(context, e.Value as string)" />
+                        <span class="jobs-priority">
+                            @if (JobBoard.ShowsPriority(context.State) && context.Priority == JobPriorities.High)
+                            {
+                                <MudTooltip Text="Prioritário"><MudIcon Icon="@JobIcons.PriorityHigh" Class="jobs-priority-high" aria-label="Prioritário" /></MudTooltip>
+                            }
+                            else if (JobBoard.ShowsPriority(context.State) && context.Priority == JobPriorities.Low)
+                            {
+                                <MudTooltip Text="Não Prioritário"><MudIcon Icon="@JobIcons.PriorityLow" Class="jobs-priority-low" aria-label="Não Prioritário" /></MudTooltip>
+                            }
+                        </span>
                     </span>
                 </MudTd>
                 <MudTd DataLabel="Estado" Class="@(context.State == JobStates.Deleted ? "jobs-deleted" : null)">@context.State</MudTd>
