@@ -14,7 +14,7 @@ public sealed class AuthTests(E2EHarness harness) : E2ETest(harness)
     /// <summary>The menu entries in display order, each with the role that shows it.</summary>
     private static readonly (string Label, string? Role)[] Menu =
     [
-        ("Pagina pessoal", null), ("Dashboard", "canSeeDashboard"), ("Orçamentos", "canSeeOrcamentos"), ("Obras", "canSeeObras"),
+        ("Area pessoal", null), ("Dashboard", "canSeeDashboard"), ("Orçamentos", "canSeeOrcamentos"), ("Obras", "canSeeObras"),
         ("Adjudicações", "canSeeAdjudicacoes"), ("Entidades", "canSeeEntidades"), ("Leituras", "canSeeLeituras"),
         ("Definições", "canSeeDefinicoes"),
     ];

@@ -141,7 +141,7 @@
 <PrintLabelsDialog BudgetId="@_printBudgetId" OnClosed="() => _printBudgetId = null" />
 
 @code {
-    private static readonly IReadOnlyList<(int Value, string Text)> RowsPerPageOptions = [(5, "5"), (10, "10"), (25, "25")];
+    private static readonly IReadOnlyList<(int Value, string Text)> RowsPerPageOptions = [(25, "25"), (50, "50"), (100, "100")];
 
     private readonly Dictionary<string, IReadOnlyList<BudgetRevisionResponse>> _revisions = new(StringComparer.Ordinal);
     private readonly HashSet<string> _open = new(StringComparer.Ordinal);
@@ -163,7 +163,7 @@
     private string? _printBudgetId;
 
     /// <summary>
-    /// "Pagina pessoal": only the signed-in user's incomplete budgets (<c>GET /api/budget/mine</c>), without the search box
+    /// "Area pessoal": only the signed-in user's incomplete budgets (<c>GET /api/budget/mine</c>), without the search box
     /// and "Novo orçamento"; a budget whose PDF is downloaded leaves the list.
     /// </summary>
     [Parameter]

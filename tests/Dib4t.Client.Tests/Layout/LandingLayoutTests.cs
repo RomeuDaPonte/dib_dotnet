@@ -21,7 +21,7 @@ public sealed class LandingLayoutTests
         shell.WaitForAssertion(() => shell.FindAll("nav[aria-label=Menu] a").Should().HaveCount(4));
         var links = shell.FindAll("nav[aria-label=Menu] a");
         links.Select(a => (a.TextContent, a.GetAttribute("href"))).Should().Equal(
-            ("Pagina pessoal", "landing/personalpage"), ("Dashboard", "landing/dashboard"), ("Obras", "landing/job"), ("Definições", "landing/settings"));
+            ("Area pessoal", "landing/personalpage"), ("Dashboard", "landing/dashboard"), ("Obras", "landing/job"), ("Definições", "landing/settings"));
         links.Select(a => a.QuerySelector("svg path:last-child")!.GetAttribute("d")).Should().Equal(
             new[] { Icons.Material.Filled.Person, Icons.Material.Filled.ShowChart, Icons.Material.Filled.Build, Icons.Material.Filled.Settings }
                 .Select(LastPath));
@@ -31,7 +31,7 @@ public sealed class LandingLayoutTests
     public void Every_menu_item_has_its_icon()
     {
         MenuItems.All.Select(item => (item.Label, item.Icon)).Should().Equal(
-            ("Pagina pessoal", Icons.Material.Filled.Person),
+            ("Area pessoal", Icons.Material.Filled.Person),
             ("Dashboard", Icons.Material.Filled.ShowChart),
             ("Orçamentos", Icons.Material.TwoTone.Description),
             ("Obras", Icons.Material.Filled.Build),

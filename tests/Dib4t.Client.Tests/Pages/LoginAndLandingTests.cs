@@ -119,7 +119,7 @@ public sealed class LoginAndLandingTests
         var landing = RenderLanding(context);
 
         landing.WaitForAssertion(() => landing.Find("header h1").TextContent.Should().Be("Ana Administradora"));
-        landing.FindAll("nav a").Select(a => a.TextContent).Should().Equal("Pagina pessoal", "Obras", "Definições");
+        landing.FindAll("nav a").Select(a => a.TextContent).Should().Equal("Area pessoal", "Obras", "Definições");
         landing.FindAll("table").Should().BeEmpty("without canSeeOrcamentos the personal page shows no budgets");
         await budgets.DidNotReceiveWithAnyArgs().ListMineAsync();
         await budgets.DidNotReceiveWithAnyArgs().ListAsync();

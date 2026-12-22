@@ -14,7 +14,7 @@ public static class MenuItems
 
     public static IReadOnlyList<MenuItem> All { get; } =
     [
-        new("Pagina pessoal", "landing/personalpage", null, Icons.Material.Filled.Person),
+        new("Area pessoal", "landing/personalpage", null, Icons.Material.Filled.Person),
         new("Dashboard", "landing/dashboard", RoleNames.CanSeeDashboard, Icons.Material.Filled.ShowChart),
         new("Orçamentos", "landing/budgets", RoleNames.CanSeeOrcamentos, Icons.Material.TwoTone.Description),
         new("Obras", "landing/job", RoleNames.CanSeeObras, Icons.Material.Filled.Build),

@@ -40,7 +40,7 @@ public sealed partial class BudgetsService(
         LatestRevisions(await budgets.ListNewestAsync(ListLimit, cancellationToken));
 
     /// <summary>
-    /// <c>GET /mine</c> (not in legacy; the "Pagina pessoal" landing page): the latest revision of each number, when that
+    /// <c>GET /mine</c> (not in legacy; the "Area pessoal" landing page): the latest revision of each number, when that
     /// revision was made by <paramref name="userId"/> and is incomplete (its PDF not downloaded since the last change).
     /// </summary>
     public async Task<IReadOnlyList<BudgetRow>> ListMyIncompleteAsync(string userId, CancellationToken cancellationToken) =>

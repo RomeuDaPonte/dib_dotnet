@@ -16,7 +16,7 @@
    as legacy.
    Above it (not in legacy), side by side (stacked when narrow), both for a year (the current local year at first,
    another one chosen in the year dropdown on the left, newest first down to 2020): on the left the monthly line chart, new budgets
-   (blue) and jobs created (green) per month, each legend entry followed by the year's total (a "Comparar com" dropdown, empty at first, adds the
+   (blue) and jobs created (green) per month, each legend entry followed by the year's total (an "Ano" dropdown, empty at first, adds the
    budgets and jobs lines of another year, light blue and light green, to this chart only); on the right the top 12 clients by new budgets or by jobs created (a
    toggle), with a budgets bar and a jobs bar for each. Under them, above the pie: every job in "Para faturação", its
    value (green bar) and its registered cost so far (blue bar, the job details page's wrench box), by budget number. *@
@@ -41,9 +41,11 @@ else
         <div class="dashboard-yearly-charts">
             <div class="dashboard-yearly-chart">
                 <div class="dashboard-clients-header">
-                    <h2 class="dashboard-chart-title">Por mês</h2>
-                    @* Another year to compare, on this chart only: none at first; never the year chosen above. *@
-                    <MudSelect T="int?" Label="Comparar com" Value="@_compareYear" ValueChanged="OnCompareYearChangedAsync" Clearable="true"
+                    <h2 class="dashboard-chart-title">Evolução Comercial</h2>
+                    @* Another year to compare, on this chart only: none at first; never the year chosen above. On the right of
+                       the header (like the clients chart's toggle), styled as the year dropdown. *@
+                    <MudSelect T="int?" Label="Ano" Value="@_compareYear" ValueChanged="OnCompareYearChangedAsync" Clearable="true"
+                               AdornmentIcon="@Icons.Material.Filled.CalendarMonth" AdornmentAriaLabel="Escolher o ano a comparar"
                                Variant="Variant.Outlined" Margin="Margin.Dense" Class="dashboard-compare-year" data-testid="dashboard-compare-year">
                         @foreach (var year in CompareYears(_currentYear, _year))
                         {
@@ -93,7 +95,7 @@ else
     </section>
 
     <section class="dashboard-invoicing" data-testid="dashboard-invoicing">
-        <h2 class="dashboard-chart-title">Obras para faturação: valor e custo registado</h2>
+        <h2 class="dashboard-chart-title">Análise de Custos</h2>
         @if (_invoicing is { } invoicing)
         {
             @* Hovering a budget number shows its client and descriptive (js/chartLabels.js reads data-hints). *@
